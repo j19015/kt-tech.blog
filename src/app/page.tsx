@@ -72,9 +72,14 @@ export default async function StaticPage() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    // サイト名は Google が WebSite の name / alternateName から選ぶ。
+    // 「kt-tech blog」のように表記ゆれで検索されても同じサイトだと分かるよう別名を並べる（#613）
+    '@id': `${siteUrl}/#website`,
     name: 'kt-tech.blog',
+    alternateName: ['kt-tech blog', 'KT Tech Blog'],
     url: siteUrl,
     description,
+    inLanguage: 'ja',
     author: authorJsonLd(),
     potentialAction: {
       '@type': 'SearchAction',
