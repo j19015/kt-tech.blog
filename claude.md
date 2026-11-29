@@ -170,6 +170,7 @@ NEXT_PUBLIC_R2_BUCKET_URL=xxx    # R2パブリックURL
 | `Tags` | Multi-select | | タグ |
 | `Eyecatch` | URL | | アイキャッチ。未設定ならページのカバー画像 |
 | `OGP Description` | Text | | 検索結果・OGPの説明文 |
+| `SEO Title` | Text | | 検索結果・OGP用のタイトル。未設定なら `Title`（先頭のカテゴリ名【】は外す）。H1・一覧の表示は `Title` のまま |
 | `Summary` | Text（複数行） | | 「この記事でわかること」。改行で1項目 |
 | `Prerequisites` | Text | | 対象読者・動作環境。要約の下に出る |
 | `Changelog` | Text（複数行） | | 更新履歴。`YYYY-MM-DD 内容` を1行1件。日付で始まらない行は無視される |
