@@ -4,13 +4,15 @@ import Image from 'next/image';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { ModeToggle } from '../ModeToggle/modeToggle';
-import { Menu, X, Home, BookOpen, User, Search, Github, Library, Bookmark } from 'lucide-react';
+import { Menu, X, Home, BookOpen, User, Search, Github, Library, Bookmark, FolderOpen } from 'lucide-react';
 import { SearchModal } from '../SearchModal/SearchModal';
 import { useDialog } from '@/lib/useDialog';
 
 const MENU_ITEMS = [
   { name: 'Home', href: '/', icon: Home },
   { name: 'Blog', href: '/blogs/page/1', icon: BookOpen },
+  // カテゴリ一覧への導線がフッターにしかなく、Google がサイトの主要ページとして拾いにくかった（#613）
+  { name: 'Categories', href: '/categories', icon: FolderOpen },
   { name: 'Series', href: '/series', icon: Library },
   { name: 'About', href: '/about', icon: User },
 ];
@@ -143,9 +145,10 @@ export const Header = () => {
           role='dialog'
           aria-modal='true'
           aria-label='メニュー'
-          className='fixed inset-0 z-40 md:hidden bg-white dark:bg-slate-900 animate-fadeIn'
+          className='fixed inset-0 z-40 md:hidden overflow-y-auto bg-white dark:bg-slate-900 animate-fadeIn'
         >
-          <div className='flex flex-col justify-between h-full pt-24 pb-12 px-8'>
+          {/* 項目が7つになり、iPhone SE（高さ667px）だと下のプロフィール欄がはみ出すのでスクロールできるようにする */}
+          <div className='flex flex-col justify-between min-h-full pt-24 pb-12 px-8'>
             <nav className='space-y-2'>
               {MENU_ITEMS.map((item) => {
                 const Icon = item.icon;
