@@ -145,9 +145,10 @@ export const Header = () => {
           role='dialog'
           aria-modal='true'
           aria-label='メニュー'
-          className='fixed inset-0 z-40 md:hidden bg-white dark:bg-slate-900 animate-fadeIn'
+          className='fixed inset-0 z-40 md:hidden overflow-y-auto bg-white dark:bg-slate-900 animate-fadeIn'
         >
-          <div className='flex flex-col justify-between h-full pt-24 pb-12 px-8'>
+          {/* 項目が7つになり、iPhone SE（高さ667px）だと下のプロフィール欄がはみ出すのでスクロールできるようにする */}
+          <div className='flex flex-col justify-between min-h-full pt-24 pb-12 px-8'>
             <nav className='space-y-2'>
               {MENU_ITEMS.map((item) => {
                 const Icon = item.icon;
