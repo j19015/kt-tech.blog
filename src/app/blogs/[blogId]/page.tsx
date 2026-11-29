@@ -162,10 +162,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   //
   // ページ内の見出し（h1）や一覧の表示は blog.title のままなので、見た目は変わらない。
   const categoryPrefix = blog.category?.name ? `【${blog.category.name}】` : null;
+  //
+  // Notion の SEO Title が入っていればそれを優先する。検索されている言葉
+  // （「複数アカウント」「使い方」など）を、H1 を変えずに先頭へ置くため（#610）
   const metaTitle =
-    categoryPrefix && blog.title.startsWith(categoryPrefix)
+    blog.seoTitle ||
+    (categoryPrefix && blog.title.startsWith(categoryPrefix)
       ? blog.title.slice(categoryPrefix.length).trim()
-      : blog.title;
+      : blog.title);
 
   return {
     // absolute にしてサイト名のサフィックス（" | kt-tech.blog" = 15字）を付けない。

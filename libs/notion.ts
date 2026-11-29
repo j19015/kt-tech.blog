@@ -93,6 +93,11 @@ export type Blog = {
   title: string;
   body: string;
   ogpDescription?: string;
+  /**
+   * 検索結果・OGP 用のタイトル。Notion の SEO Title プロパティ。
+   * 記事の H1 や一覧の表示は title のまま、<title> だけ検索語に寄せたいときに使う（#610）
+   */
+  seoTitle?: string;
   /** 「この記事でわかること」。Notion の Summary プロパティを改行で分割したもの */
   summary?: string[];
   /** 前提知識・動作環境。Notion の Prerequisites プロパティ */
@@ -513,6 +518,7 @@ async function pageToBlog(page: any, fetchBody: boolean = false): Promise<Blog> 
   const tags = (props.Tags?.multi_select || []).map((t: any) => pageToTag(t.name));
   const eyecatchUrl = props.Eyecatch?.url || page.cover?.external?.url || page.cover?.file?.url || '';
   const ogpDescription = richTextToPlain(props['OGP Description']?.rich_text || []) || '';
+  const seoTitle = richTextToPlain(props['SEO Title']?.rich_text || []).trim();
   const createdDate = props.Created?.date?.start || page.created_time;
   const id = slug || page.id.replace(/-/g, '');
 
@@ -551,6 +557,7 @@ async function pageToBlog(page: any, fetchBody: boolean = false): Promise<Blog> 
     title,
     body,
     ogpDescription: ogpDescription || undefined,
+    seoTitle: seoTitle || undefined,
     summary: summary.length > 0 ? summary : undefined,
     prerequisites: prerequisites || undefined,
     changelog: changelog.length > 0 ? changelog : undefined,
