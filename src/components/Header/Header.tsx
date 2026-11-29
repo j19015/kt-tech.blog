@@ -4,13 +4,15 @@ import Image from 'next/image';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { ModeToggle } from '../ModeToggle/modeToggle';
-import { Menu, X, Home, BookOpen, User, Search, Github, Library, Bookmark } from 'lucide-react';
+import { Menu, X, Home, BookOpen, User, Search, Github, Library, Bookmark, FolderOpen } from 'lucide-react';
 import { SearchModal } from '../SearchModal/SearchModal';
 import { useDialog } from '@/lib/useDialog';
 
 const MENU_ITEMS = [
   { name: 'Home', href: '/', icon: Home },
   { name: 'Blog', href: '/blogs/page/1', icon: BookOpen },
+  // カテゴリ一覧への導線がフッターにしかなく、Google がサイトの主要ページとして拾いにくかった（#613）
+  { name: 'Categories', href: '/categories', icon: FolderOpen },
   { name: 'Series', href: '/series', icon: Library },
   { name: 'About', href: '/about', icon: User },
 ];
