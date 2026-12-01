@@ -1,0 +1,90 @@
+name: Measure
+
+# 本番の表示速度などを週1で測り、計測記録の Issue（#621）に表をコメントする。
+# 改善の前後比較に使う。PR Check の Lighthouse（1回計測でぶれが大きい）とは別物。
+# 中身は scripts/measure-lighthouse.mjs。
+
+on:
+  schedule:
+    # 毎週月曜 9:00 JST
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: 'ページ × 端末ごとの計測回数（中央値を使う）'
+        default: '3'
+  # 計測の仕組みを変えた PR では、コメントはせずに試しに測る
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/measure.yml'
+      - 'scripts/measure-lighthouse.mjs'
+
+permissions:
+  contents: read
+
+env:
+  MEASURE_ISSUE: '621'
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      # 計測記録の Issue にコメントするため（schedule / workflow_dispatch のときだけ書く）
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # 前回比を出すため、Issue の最新の計測コメントに埋めた JSON を取り出す
+      - name: Fetch previous result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/issues/${MEASURE_ISSUE}/comments?per_page=100" \
+            --jq '[.[] | select(.user.login == "github-actions[bot]") | select(.body | contains("<!-- measure-json"))] | last | .body // ""' \
+            > prev-comment.md
+          python3 - <<'PY'
+          import re, pathlib
+          body = pathlib.Path('prev-comment.md').read_text()
+          m = re.search(r'<!-- measure-json\n(.*?)\n-->', body, re.S)
+          if m:
+              pathlib.Path('prev.json').write_text(m.group(1))
+              print('前回の結果あり')
+          else:
+              print('前回の結果なし')
+          PY
+
+      - name: Run Lighthouse
+        run: node scripts/measure-lighthouse.mjs --runs "${{ inputs.runs || '3' }}" --out lighthouse-measure --previous prev.json
+
+      - name: Job summary
+        run: cat lighthouse-measure/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-measure
+          path: lighthouse-measure
+          retention-days: 90
+
+      - name: Comment on the measurement issue
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            cat lighthouse-measure/summary.md
+            echo
+            echo "[Actions の実行結果と最終画面のスクリーンショット](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+            echo
+            echo '<!-- measure-json'
+            cat lighthouse-measure/summary.json
+            echo
+            echo '-->'
+          } > comment.md
+          gh api "repos/${{ github.repository }}/issues/${MEASURE_ISSUE}/comments" -F body=@comment.md --jq .html_url

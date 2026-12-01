@@ -92,7 +92,8 @@ kt-tech.blog/
 │   └── hljs-theme.css         # シンタックスハイライト（ライト/ダーク対応）
 ├── .github/workflows/
 │   ├── deploy.yml             # デプロイ + キャッシュパージ + ウォーム
-│   └── pr-check.yml           # PR チェック（ビルド + Lighthouse）
+│   ├── pr-check.yml           # PR チェック（ビルド + Lighthouse）
+│   └── measure.yml            # 週1の本番計測（Lighthouse 中央値 → Issue #621 にコメント）
 └── public/
     └── images/
 ```
@@ -250,6 +251,16 @@ NEXT_PUBLIC_R2_BUCKET_URL=xxx    # R2パブリックURL
 - 見る比率: 到達率 `reaction_view / page_view`、押下率 `reaction_click / reaction_view`、成功率 `reaction_success / reaction_click`
 - GA4 はアカウント `290079194` / プロパティ `412429977`（測定 ID `G-DSCWD1G3BR`）。管理者は本人の個人アカウントのみ
 - 自分の閲覧も数えられる（内部トラフィックの除外は未設定）。少ない件数のうちは自分の分に注意
+
+## 改善効果の計測（#621）
+
+改善の前後比較は Issue #621 にまとめる（改善と反映日時の一覧・改善ごとの指標・計測コメント）。
+
+- `measure.yml` が毎週月曜 9:00 JST に本番を Lighthouse で測り、#621 に表をコメントする。
+  トップと記事3本 × モバイル・PC、各3回の中央値と前回比。手動実行は Actions → Measure → Run workflow
+- 測るページは `scripts/measure-lighthouse.mjs` の `PAGES`。変えると前回比が出ない行ができるので、理由を書いて足す
+- PR Check の Lighthouse は1回計測でぶれが大きい（トップの LCP が同じ週に 6.2〜8.6 秒）ので比較には使わない
+- Search Console・GA4 は Actions から読んでいない。比較の時期に画面で読み、数字を #621 にコメントする
 
 ## 重要なコマンド
 
