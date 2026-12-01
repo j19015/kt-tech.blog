@@ -20,6 +20,11 @@ const DESKTOP_QUERY = '(min-width: 1024px)';
 const THRESHOLD = 8;
 /** ページ末尾のこの範囲に入ったら出す（記事末の共有・目次に戻る操作のため） */
 const BOTTOM_MARGIN = 120;
+/**
+ * 上へ戻して出したあと、スクロールが止まってからこの時間で再び隠す（ms）。
+ * 出ている間はどうしても本文の右端に重なるので、使わなければ引っ込める（PR #624 のスクショで確認）
+ */
+const IDLE_HIDE_MS = 3000;
 
 export const useFabTucked = () => {
   // 最初は隠した状態で描く。出した状態から始めると、スマホでは開いた瞬間に
@@ -30,9 +35,11 @@ export const useFabTucked = () => {
     const desktop = window.matchMedia(DESKTOP_QUERY);
     let lastY = window.scrollY;
     let ticking = false;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
 
     const update = () => {
       ticking = false;
+      clearTimeout(idleTimer);
       const y = window.scrollY;
       if (desktop.matches) {
         setTucked(false);
@@ -47,8 +54,11 @@ export const useFabTucked = () => {
         setTucked(true);
       } else if (lastY - y > THRESHOLD) {
         setTucked(false);
+        idleTimer = setTimeout(() => setTucked(true), IDLE_HIDE_MS);
       } else {
-        // しきい値に届かない小さな動きは、基準位置を更新しない
+        // しきい値に届かない小さな動きは、基準位置を更新しない。
+        // 出ている最中の小さな動きでは、隠すまでの時間を数え直す
+        idleTimer = setTimeout(() => setTucked(true), IDLE_HIDE_MS);
         return;
       }
       lastY = y;
@@ -66,6 +76,7 @@ export const useFabTucked = () => {
     window.addEventListener('scroll', onScroll, { passive: true });
     desktop.addEventListener('change', update);
     return () => {
+      clearTimeout(idleTimer);
       window.removeEventListener('scroll', onScroll);
       desktop.removeEventListener('change', update);
     };
