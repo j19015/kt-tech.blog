@@ -50,7 +50,7 @@ export const ArticleAside = ({ blog, latest }: { blog: Blog; latest: Blog[] }) =
                   href={`/blogs/${post.id}`}
                   className='block text-slate-600 transition-colors hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400'
                 >
-                  <span className='line-clamp-2 leading-snug'>{post.title}</span>
+                  <span className='line-clamp-3 leading-snug'>{post.title}</span>
                   <time
                     dateTime={post.createdAt}
                     className='mt-0.5 block text-xs text-slate-500 dark:text-slate-400'

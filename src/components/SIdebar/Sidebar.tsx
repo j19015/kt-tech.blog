@@ -71,7 +71,7 @@ const SidebarClient = ({ latestArticles, randomPool, tagList, categoryList, arch
                 href={`/blogs/${article.id}`}
                 className='flex-shrink-0 w-[200px] lg:w-auto snap-start group'
               >
-                <p className='text-sm text-slate-600 dark:text-slate-300 line-clamp-2 group-hover:text-slate-900 dark:group-hover:text-slate-100 transition-colors'>
+                <p className='text-sm text-slate-600 dark:text-slate-300 line-clamp-3 group-hover:text-slate-900 dark:group-hover:text-slate-100 transition-colors'>
                   {article.title}
                 </p>
                 <p className='text-xs text-slate-500 dark:text-slate-500 mt-1'>
