@@ -13,6 +13,11 @@ if (!existsSync(LOCAL_CACHE_DIR)) mkdirSync(LOCAL_CACHE_DIR, { recursive: true }
 // process.env（op run で渡した値）を優先し、無いキーだけ .env.local から補う
 loadEnv();
 
+// 原寸アイキャッチ（記事ページのヒーロー）のブラウザキャッシュ。
+// 付けないと Cache-Control なしで配信され、再訪問のたびに取り直す（#617）。
+// 作り直すと同じキーに上書きされることがあるので、派生版（immutable 1年）より短い30日にする
+const EYECATCH_CACHE_CONTROL = 'public, max-age=2592000';
+
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const NOTION_API_KEY = process.env.NOTION_API_KEY;
 const DATABASE_ID = process.env.NOTION_DATABASE_ID;
@@ -159,6 +164,7 @@ async function uploadToR2(buffer, filename) {
     Key: key,
     Body: webpBuffer,
     ContentType: 'image/webp',
+    CacheControl: EYECATCH_CACHE_CONTROL,
   }));
   console.log(`  Converted: PNG ${(buffer.length / 1024).toFixed(0)}KB → WebP ${(webpBuffer.length / 1024).toFixed(0)}KB`);
   return `${BUCKET_URL}/${key}`;
