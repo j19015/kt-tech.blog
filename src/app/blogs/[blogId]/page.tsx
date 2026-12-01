@@ -95,6 +95,9 @@ import { CategoryChip, TagChip } from '@/components/Chip/Chip';
 import { Calendar, Pencil, MessageCircle, Github, Rss } from 'lucide-react';
 import { SiQiita, SiX } from 'react-icons/si';
 
+/** スマホでアイキャッチを取得させないための、1x1 の透明 GIF */
+const TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
 
 export const runtime = 'edge';
 
@@ -587,26 +590,31 @@ export default async function StaticDetailPage({
                   </time>
                 )}
                 <span className='text-slate-500 dark:text-slate-400'>約{readingMinutes}分で読めます</span>
-              </div>
-
-              <div className='mt-4'>
+                {/* 以前は単独の行にしていて、スマホで本文までの距離を1行ぶん伸ばしていた（#590） */}
                 <BookmarkButton articleId={blogId} title={blog.title} />
               </div>
 
               {/* アイキャッチは自動生成の抽象画像で内容を説明しないため、
-                  高さを抑えて本文までの距離を縮める */}
-              <Image
-                src={toCustomHost(blog.eyecatch?.url) || '/images/no_image_generated.png'}
-                alt=''
-                width={1200}
-                height={630}
-                sizes='(max-width: 1024px) 100vw, 700px'
-                className='mt-6 rounded-lg w-full aspect-[21/9] object-cover'
-                priority
-                // Next.js 15 の priority は preload を出すだけで fetchpriority 属性は付けない。
-                // このアイキャッチは記事ページの LCP 要素なので、明示して先に取りに行かせる（#591）
-                fetchPriority='high'
-              />
+                  高さを抑えて本文までの距離を縮める（PC でも 21:9 → 3:1 に下げた）。
+                  スマホでは出さない。500px 幅だと約200pxを占め、タイトル・メタ・連載と合わせて
+                  最初の画面に本文が1行も入らなかった（#590）。
+                  CSS で隠すだけだと画像はダウンロードされるので、<picture> の media で
+                  PC 幅のときだけ取得させる。スマホでは img の src（1x1 の透明 GIF）が使われ、通信は発生しない。
+                  画像は unoptimized なので next/image を使っても素の img と同じものが出る。 */}
+              <picture>
+                <source media='(min-width: 640px)' srcSet={toCustomHost(blog.eyecatch?.url) || '/images/no_image_generated.png'} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={TRANSPARENT_PIXEL}
+                  alt=''
+                  width={1200}
+                  height={630}
+                  className='mt-6 hidden sm:block rounded-lg w-full aspect-[3/1] object-cover'
+                  // PC ではこのアイキャッチが記事ページの LCP 要素なので、先に取りに行かせる（#591）。
+                  // fetchpriority は <picture> で選ばれた source の取得にも効く
+                  fetchPriority='high'
+                />
+              </picture>
             </header>
             {/* 連載の目次は本文より前。途中から流入した読者に、
                 これが何回目でどこから読むべきかを最初に伝えるため。 */}

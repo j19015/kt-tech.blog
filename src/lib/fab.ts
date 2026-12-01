@@ -33,3 +33,9 @@ export const FAB_Z = {
 /** 目次パネルとその背景。パネルは FAB より手前に出す */
 export const FAB_PANEL_Z = 'z-50';
 export const FAB_OVERLAY_Z = 'z-40';
+
+/**
+ * 下へ読み進めている間（useFabTucked が true の間）に付けるクラス。
+ * 画面外へ滑らせて隠す。FAB_BASE の transition-all でアニメーションする（#555）
+ */
+export const FAB_TUCKED = 'translate-y-[9rem] opacity-0 pointer-events-none';

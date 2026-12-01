@@ -10,6 +10,8 @@ import { ArrowRight, FolderOpen } from 'lucide-react';
 import { isPublic } from '@/lib/blog';
 import { isRecentlyUpdated } from '@/lib/articleStatus';
 import { authorJsonLd } from '@/lib/author';
+import { pickPopular } from '@/lib/popular';
+import PopularPosts from '@/components/PopularPosts/PopularPosts';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 const description = '実践的な技術記事とエンジニアリングの知見を発信。React, Next.js, TypeScript, Cloudflare, AIなどのモダン技術を中心に。';
@@ -55,6 +57,8 @@ export default async function StaticPage() {
 
   const allBlogs: Blog[] = contents.filter(isPublic);
   const latestBlogs = allBlogs.slice(0, 9);
+  // よく読まれている記事（#593）。新着の上に置く
+  const popular = pickPopular(allBlogs);
   const categories = categoryData.contents.filter(c => c.name !== 'PF');
 
   // 最近更新された記事。一覧カードの「更新」バッジと同じ判定を使う。
@@ -94,8 +98,18 @@ export default async function StaticPage() {
       <HeroSection />
 
       <div className='max-w-6xl mx-auto px-4'>
-        {/* フィーチャー + サブ記事 グリッド */}
+        {/* 初めて来た人向けの入口。日付順の新着より先に、よく読まれている記事を見せる（#593） */}
+        <PopularPosts posts={popular} />
+
+        {/* 新着: フィーチャー + サブ記事のグリッドと、その続きの一覧を1つのセクションにする。
+            以前はグリッドに見出しがなく、下の「最新記事」と別物に見えていた */}
         <section className='mb-12'>
+          <div className='flex items-center justify-between mb-4'>
+            <h2 className='text-lg font-bold text-slate-900 dark:text-slate-100'>最新記事</h2>
+            <Link href='/blogs/page/1' className='text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center gap-1 transition-colors'>
+              すべて見る <ArrowRight className='w-3.5 h-3.5' />
+            </Link>
+          </div>
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
             {/* フィーチャー（大） */}
             {latestBlogs[0] && (
@@ -107,10 +121,11 @@ export default async function StaticPage() {
                     fill
                     sizes='(max-width: 1024px) 100vw, 600px'
                     className='object-cover group-hover:scale-105 transition-transform duration-500'
-                    priority
-                    // Next.js 15 の priority は preload を出すだけで fetchpriority 属性は付けない。
-                    // モバイルではこの画像がトップの LCP 要素なので、記事ページ（#591）と同じく明示する（#616）
-                    fetchPriority='high'
+                    // 以前はトップの LCP 要素だったので priority + fetchpriority=high にしていた（#616）。
+                    // 「よく読まれている記事」を上に置いたので、スマホでは最初の画面の外に出る。
+                    // 最初の画面の文字（見出し・人気記事）と帯域を奪い合わないよう preload はやめ、
+                    // PC で画面内に入るとき遅れないよう遅延読み込みにもしない
+                    loading='eager'
                   />
                   <div className='absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent' />
                   <div className='absolute bottom-0 left-0 right-0 p-5 sm:p-6 lg:p-8 overflow-hidden'>
@@ -119,9 +134,10 @@ export default async function StaticPage() {
                         {latestBlogs[0].category.name}
                       </span>
                     )}
-                    <h2 className='title-wrap-pretty text-lg sm:text-2xl lg:text-3xl font-bold text-white leading-tight group-hover:text-blue-200 transition-colors line-clamp-2'>
+                    {/* セクションの見出し「最新記事」の下なので h3 */}
+                    <h3 className='title-wrap-pretty text-lg sm:text-2xl lg:text-3xl font-bold text-white leading-tight group-hover:text-blue-200 transition-colors line-clamp-3'>
                       {latestBlogs[0].title}
-                    </h2>
+                    </h3>
                     {/* 明るいアイキャッチの上だと /50 では日付がほぼ消えていた */}
                     <p className='text-sm text-white/80 mt-3'>
                       {new Date(latestBlogs[0].createdAt).toLocaleDateString('ja-JP', { month: 'short', day: 'numeric', year: 'numeric' })}
@@ -150,7 +166,7 @@ export default async function StaticPage() {
                           {blog.category.name}
                         </span>
                       )}
-                      <h3 className='title-wrap-pretty text-base font-bold text-white leading-snug group-hover:text-blue-200 transition-colors line-clamp-2'>
+                      <h3 className='title-wrap-pretty text-base font-bold text-white leading-snug group-hover:text-blue-200 transition-colors line-clamp-3'>
                         {blog.title}
                       </h3>
                     </div>
@@ -159,17 +175,9 @@ export default async function StaticPage() {
               ))}
             </div>
           </div>
-        </section>
-
-        {/* 最新記事セクション */}
-        <section className='mb-12'>
-          <div className='flex items-center justify-between mb-6'>
-            <h2 className='text-lg font-bold text-slate-900 dark:text-slate-100'>最新記事</h2>
-            <Link href='/blogs/page/1' className='text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center gap-1 transition-colors'>
-              すべて見る <ArrowRight className='w-3.5 h-3.5' />
-            </Link>
+          <div className='mt-4'>
+            <Index contents={latestBlogs.slice(3)} />
           </div>
-          <Index contents={latestBlogs.slice(3)} />
         </section>
 
         {/* 最近更新された記事 */}
