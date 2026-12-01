@@ -14,13 +14,15 @@ import { ArrowRight } from 'lucide-react';
  * 縦幅も詰めた。以前はぼかしの装飾とボタンで、PC でも記事が出るまで約230px、
  * スマホでは約330pxあった。装飾は animate-pulse の blur で再描画も多かった。
  *
- * 文言は案。Koki さんの判断で直す前提で、ここにまとめて置いている。
+ * 見出しは Koki さんが3案から選んだもの（2026-12-02）。Claude Code の記事は全体の3割ほどで、
+ * Web 開発・Cloudflare・開発環境づくりの記事も多いため、特定の道具名は見出しに入れていない。
+ * 文言はここにまとめて置いている。
  */
 const COPY = {
   eyebrow: 'TECH BLOG',
-  title: 'Claude Code と開発環境づくりの実践ログ',
+  title: 'Web開発と開発環境づくりの実践ログ',
   description:
-    'Claude Code・ターミナル・Cloudflare・Notion など、実際に手を動かして試したことを、手順とハマりどころまで書いています。',
+    'Web開発（TypeScript・React・Next.js）、Cloudflare、AI・LLM、ターミナルや macOS の開発環境づくりなど、実際に手を動かして試したことを、手順とハマりどころまで書いています。',
   authorRole: 'フルスタックエンジニア',
 } as const;
 
