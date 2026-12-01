@@ -10,18 +10,21 @@ import { useEffect, useState } from 'react';
  * Medium や X と同じく、下へ読み進めている間は隠し、
  * 少しでも上へ戻したとき（＝ナビゲーションを探しているとき）とページ末尾で出す。
  *
+ * 開いた直後も隠しておく。以前は読み始めの 200px では出していたが、
+ * スマホでは最初の画面の「この記事でわかること」の右端に重なっていた（PR #624 のスクショで確認）。
+ *
  * PC 幅（lg 以上）は余白に収まって重ならないので、常に出したままにする。
  */
 const DESKTOP_QUERY = '(min-width: 1024px)';
-/** これより上では隠さない。読み始めの位置でボタンの存在に気づけるように */
-const TOP_MARGIN = 200;
 /** 指の小さなぶれで出たり消えたりしないよう、この量を超えて動いたときだけ判定する */
 const THRESHOLD = 8;
 /** ページ末尾のこの範囲に入ったら出す（記事末の共有・目次に戻る操作のため） */
 const BOTTOM_MARGIN = 120;
 
 export const useFabTucked = () => {
-  const [tucked, setTucked] = useState(false);
+  // 最初は隠した状態で描く。出した状態から始めると、スマホでは開いた瞬間に
+  // ボタンが見えてから滑って消える。PC は effect ですぐ出す
+  const [tucked, setTucked] = useState(true);
 
   useEffect(() => {
     const desktop = window.matchMedia(DESKTOP_QUERY);
@@ -38,7 +41,7 @@ export const useFabTucked = () => {
       }
       const nearBottom =
         window.innerHeight + y >= document.documentElement.scrollHeight - BOTTOM_MARGIN;
-      if (y < TOP_MARGIN || nearBottom) {
+      if (nearBottom) {
         setTucked(false);
       } else if (y - lastY > THRESHOLD) {
         setTucked(true);
@@ -56,6 +59,9 @@ export const useFabTucked = () => {
       ticking = true;
       window.requestAnimationFrame(update);
     };
+
+    // 開いた直後の状態を決める。PC なら出し、スマホでも本文が短く末尾が見えているなら出す
+    update();
 
     window.addEventListener('scroll', onScroll, { passive: true });
     desktop.addEventListener('change', update);
