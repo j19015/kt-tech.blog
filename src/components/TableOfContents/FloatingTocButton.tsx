@@ -2,10 +2,13 @@
 import { useState } from 'react';
 import { List, X } from 'lucide-react';
 import { tocDepth, type TocItem } from '@/lib/toc';
-import { FAB_BASE, FAB_SLOT, FAB_Z, FAB_PANEL_Z, FAB_OVERLAY_Z } from '@/lib/fab';
+import { FAB_BASE, FAB_SLOT, FAB_Z, FAB_PANEL_Z, FAB_OVERLAY_Z, FAB_TUCKED } from '@/lib/fab';
+import { useFabTucked } from '@/lib/useFabTucked';
 
 export const FloatingTocButton = ({ toc }: { toc: TocItem[] }) => {
   const [isOpen, setIsOpen] = useState(false);
+  // 目次を開いている間は引っ込めない（閉じるボタンを兼ねているため）
+  const tucked = useFabTucked() && !isOpen;
 
   if (toc.length === 0) return null;
 
@@ -13,9 +16,11 @@ export const FloatingTocButton = ({ toc }: { toc: TocItem[] }) => {
     <div className='lg:hidden'>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`${FAB_BASE} ${FAB_SLOT.second} ${FAB_Z.toc} bg-blue-500 text-white hover:bg-blue-600`}
+        className={`${FAB_BASE} ${FAB_SLOT.second} ${FAB_Z.toc} bg-blue-500 text-white hover:bg-blue-600 ${tucked ? FAB_TUCKED : ''}`}
         aria-label={isOpen ? '目次を閉じる' : '目次を開く'}
         aria-expanded={isOpen}
+        aria-hidden={tucked}
+        tabIndex={tucked ? -1 : 0}
       >
         {isOpen ? <X className='w-5 h-5' aria-hidden='true' /> : <List className='w-5 h-5' aria-hidden='true' />}
       </button>
