@@ -383,6 +383,18 @@
   outline-offset: -2px;
 }
 
+/* 折り返し（#558）
+   長い行のあるブロックだけ CodeBlockEnhancer が「折り返す」ボタンを出す。
+   行の装飾がある <code> は max-content 幅にしているので、折り返すときは外す。 */
+.znc .code-block.is-wrapped pre code,
+.znc .code-block.is-wrapped .code-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.znc .code-block.is-wrapped code.has-code-lines {
+  min-width: 0;
+}
+
 /* 折りたたみ
    設定ファイル全文を貼ると画面数枚分の高さになり、本文の流れが途切れる。
    閾値を超えたものだけ CodeBlockEnhancer が畳む。 */
