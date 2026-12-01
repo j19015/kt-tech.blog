@@ -595,7 +595,7 @@ export default async function StaticDetailPage({
               </div>
 
               {/* アイキャッチは自動生成の抽象画像で内容を説明しないため、
-                  高さを抑えて本文までの距離を縮める。
+                  高さを抑えて本文までの距離を縮める（PC でも 21:9 → 3:1 に下げた）。
                   スマホでは出さない。500px 幅だと約200pxを占め、タイトル・メタ・連載と合わせて
                   最初の画面に本文が1行も入らなかった（#590）。
                   CSS で隠すだけだと画像はダウンロードされるので、<picture> の media で
@@ -609,7 +609,7 @@ export default async function StaticDetailPage({
                   alt=''
                   width={1200}
                   height={630}
-                  className='mt-6 hidden sm:block rounded-lg w-full aspect-[21/9] object-cover'
+                  className='mt-6 hidden sm:block rounded-lg w-full aspect-[3/1] object-cover'
                   // PC ではこのアイキャッチが記事ページの LCP 要素なので、先に取りに行かせる（#591）。
                   // fetchpriority は <picture> で選ばれた source の取得にも効く
                   fetchPriority='high'
