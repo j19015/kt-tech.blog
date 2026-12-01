@@ -8,6 +8,11 @@ import { loadEnv } from './load-env.mjs';
 // process.env（op run で渡した値）を優先し、無いキーだけ .env.local から補う
 loadEnv();
 
+// 原寸アイキャッチ（記事ページのヒーロー）のブラウザキャッシュ。
+// 付けないと Cache-Control なしで配信され、再訪問のたびに取り直す（#617）。
+// 作り直すと同じキーに上書きされることがあるので、派生版（immutable 1年）より短い30日にする
+const EYECATCH_CACHE_CONTROL = 'public, max-age=2592000';
+
 const NOTION_API_KEY = process.env.NOTION_API_KEY;
 const DATABASE_ID = '2eca0ffb-73d1-811b-aa8e-000bb9c14a3c';
 const R2_ENDPOINT = process.env.R2_ENDPOINT;
@@ -102,6 +107,7 @@ async function main() {
         Key: webpKey,
         Body: webpBuffer,
         ContentType: 'image/webp',
+        CacheControl: EYECATCH_CACHE_CONTROL,
       }));
 
       // NotionのEyecatchとカバーを更新

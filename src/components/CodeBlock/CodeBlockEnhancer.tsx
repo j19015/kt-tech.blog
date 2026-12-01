@@ -15,11 +15,21 @@ export const CodeBlockEnhancer = () => {
   useEffect(() => {
     const cleanups: (() => void)[] = [];
 
-    document.querySelectorAll<HTMLElement>('.znc .code-block').forEach((block) => {
+    const targets = Array.from(document.querySelectorAll<HTMLElement>('.znc .code-block')).flatMap((block) => {
       const pre = block.querySelector('pre');
       const code = block.querySelector('code');
       const bar = block.querySelector('.code-block__bar');
-      if (!pre || !code || !bar || block.dataset.enhanced === 'true') return;
+      if (!pre || !code || !bar || block.dataset.enhanced === 'true') return [];
+      return [{ block, pre, code, bar }];
+    });
+
+    // 高さは DOM を書き換える前に全部まとめて測る。
+    // 以前はブロックごとに「ボタンを足す（書き込み）→ scrollHeight を読む」を繰り返していたため、
+    // コードブロックの数だけページ全体のレイアウトが強制的にやり直され、
+    // コードの多い記事では読み込み直後にメインスレッドが止まっていた（#618）。
+    const heights = targets.map(({ pre }) => pre.scrollHeight);
+
+    targets.forEach(({ block, code, bar }, i) => {
       block.dataset.enhanced = 'true';
 
       // --- コピー ---
@@ -64,7 +74,7 @@ export const CodeBlockEnhancer = () => {
       // --- 折りたたみ ---
       // 設定ファイル全文のような長いコードは画面数枚分の高さになり、
       // 本文の流れが途切れる。一定の高さを超えるものだけ畳んでおく。
-      if (pre.scrollHeight <= COLLAPSE_THRESHOLD) return;
+      if (heights[i] <= COLLAPSE_THRESHOLD) return;
 
       const toggle = document.createElement('button');
       toggle.className = 'code-block__expand';

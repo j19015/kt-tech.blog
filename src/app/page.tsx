@@ -108,6 +108,9 @@ export default async function StaticPage() {
                     sizes='(max-width: 1024px) 100vw, 600px'
                     className='object-cover group-hover:scale-105 transition-transform duration-500'
                     priority
+                    // Next.js 15 の priority は preload を出すだけで fetchpriority 属性は付けない。
+                    // モバイルではこの画像がトップの LCP 要素なので、記事ページ（#591）と同じく明示する（#616）
+                    fetchPriority='high'
                   />
                   <div className='absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent' />
                   <div className='absolute bottom-0 left-0 right-0 p-5 sm:p-6 lg:p-8 overflow-hidden'>
