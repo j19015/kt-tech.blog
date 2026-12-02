@@ -28,6 +28,8 @@ export const CodeBlockEnhancer = () => {
     // コードブロックの数だけページ全体のレイアウトが強制的にやり直され、
     // コードの多い記事では読み込み直後にメインスレッドが止まっていた（#618）。
     const heights = targets.map(({ pre }) => pre.scrollHeight);
+    // 横にはみ出しているか。スマホでは長いコマンドが途中で切れ、横スクロールしないと読めない（#558）
+    const overflows = targets.map(({ pre }) => pre.scrollWidth > pre.clientWidth + 1);
 
     targets.forEach(({ block, code, bar }, i) => {
       block.dataset.enhanced = 'true';
@@ -70,6 +72,24 @@ export const CodeBlockEnhancer = () => {
         clearTimeout(resetTimer);
         copy.removeEventListener('click', onCopy);
       });
+
+      // --- 折り返し ---
+      // はみ出しているブロックにだけ出す。折り返すとコマンドの1行がどこで切れているか
+      // 分かりにくくなるので、既定は今まで通り横スクロールのままにして、読みたい人が選ぶ（#558）
+      if (overflows[i]) {
+        const wrap = document.createElement('button');
+        wrap.className = 'code-block__btn';
+        wrap.type = 'button';
+        const syncWrap = (wrapped: boolean) => {
+          block.classList.toggle('is-wrapped', wrapped);
+          wrap.textContent = wrapped ? '折り返さない' : '折り返す';
+        };
+        const onWrap = () => syncWrap(!block.classList.contains('is-wrapped'));
+        syncWrap(false);
+        wrap.addEventListener('click', onWrap);
+        bar.insertBefore(wrap, copy);
+        cleanups.push(() => wrap.removeEventListener('click', onWrap));
+      }
 
       // --- 折りたたみ ---
       // 設定ファイル全文のような長いコードは画面数枚分の高さになり、
