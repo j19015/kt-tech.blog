@@ -4,7 +4,8 @@ on:
   pull_request:
     branches: [main]
 
-# 既定の GITHUB_TOKEN は読み取りだけにする。どの job も PR やリポジトリへ書き込まない
+# 既定の GITHUB_TOKEN は読み取りだけにする。書き込むのは Dependabot の PR をマージする
+# dependabot-automerge だけで、そのジョブにだけ権限を足している
 # （lighthouse はレポートを Actions の artifact に上げるだけで、これは GITHUB_TOKEN の権限を使わない）
 permissions:
   contents: read
@@ -54,3 +55,41 @@ jobs:
             https://kt-tech.blog/blogs/page/1
           uploadArtifacts: true
           budgetPath: .github/lighthouse-budget.json
+
+  # Dependabot の更新 PR を、build-check が通ったら自動でマージする（#646）。
+  # マージするのはパッチとマイナーだけ。メジャーは PR を残して、Koki が内容を見て判断する。
+  # lighthouse（#585）は本番 URL を測るジョブで、PR の中身と関係なく失敗するので条件に入れない。
+  dependabot-automerge:
+    needs: build-check
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'j19015/kt-tech.blog'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      # マージ後に deploy.yml を起動するため
+      actions: write
+    steps:
+      - name: Read Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@v2
+
+      - name: Merge patch and minor updates
+        if: contains(fromJSON('["version-update:semver-patch","version-update:semver-minor"]'), steps.meta.outputs.update-type)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge "$PR_URL" --squash
+
+      # Actions のトークンで main に入れた変更では、push を起点にした deploy.yml が動かない。
+      # workflow_dispatch は Actions のトークンからでも起動できるので、ここで本番に出す
+      - name: Deploy
+        if: contains(fromJSON('["version-update:semver-patch","version-update:semver-minor"]'), steps.meta.outputs.update-type)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --repo "${{ github.repository }}" --ref main
+
+      - name: Leave major updates for review
+        if: steps.meta.outputs.update-type == 'version-update:semver-major'
+        env:
+          DEPS: ${{ steps.meta.outputs.dependency-names }}
+        run: echo "::notice::メジャー更新（${DEPS}）は自動でマージしません。内容を見て手でマージしてください"
