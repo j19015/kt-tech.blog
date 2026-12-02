@@ -71,11 +71,8 @@ export const metadata: Metadata = {
   verification: {
     google: 'IpGviaJMSPR7SL1E-maff_nCUNmuWWBXYRTLcDHZUcw',
   },
-  alternates: {
-    types: {
-      'application/rss+xml': `${url}/feed.xml`,
-    },
-  },
+  // RSS の自動検出用 <link> は <head> に直接書いている（#640 参照）。
+  // alternates はページ側で canonical を書くと丸ごと置き換わり、RSS が消えるため。
   // 記事ページは generateMetadata で other を上書きする（thumbnail をアイキャッチにする）。
   // other は丸ごと置き換わるので、全ページに要る google-adsense-account は <head> に直接書く
   other: {
@@ -117,6 +114,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel='manifest' href='/manifest.json' />
         {/* Chrome の「Tab で検索」や Firefox の検索エンジン追加で、アドレスバーからブログ内を検索できる（#631） */}
         <link rel='search' type='application/opensearchdescription+xml' title='kt-tech.blog' href='/opensearch.xml' />
+        {/* RSS リーダーやブラウザ拡張がフィードを見つけるための <link>。
+            metadata.alternates に書くと、canonical を持つページ（トップ・一覧・About など）で
+            丸ごと置き換わって消えていた。ここに書けばどのページにも必ず出る */}
+        <link rel='alternate' type='application/rss+xml' title='kt-tech.blog' href={`${url}/feed.xml`} />
         {/* 1色固定だとライトモードでもブラウザのバーが暗いままになる。
             OSの設定に合わせて出し分ける */}
         <meta name='theme-color' media='(prefers-color-scheme: light)' content='#ffffff' />
