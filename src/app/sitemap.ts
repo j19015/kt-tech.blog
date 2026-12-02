@@ -3,7 +3,7 @@ import { BOT_RETRY_WAIT_MS, getList, getCategoryList, getTagList } from '../../l
 import { archiveKey, isIndexableList, isPublic } from '@/lib/blog';
 import { groupBySeries } from '@/lib/series';
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';

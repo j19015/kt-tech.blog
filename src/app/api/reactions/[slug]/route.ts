@@ -1,8 +1,8 @@
-import { getOptionalRequestContext } from '@cloudflare/next-on-pages';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { getDetail, getList } from '../../../../../libs/notionCache';
 import { isNotionId, normalizeNotionId } from '../../../../../libs/notion';
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 /**
  * 記事の「参考になった」の件数（Issue #455）。
@@ -10,7 +10,7 @@ export const runtime = 'edge';
  * 記事の HTML は CDN に7日キャッシュしたままにし、件数だけをクライアントから取りに来る。
  * 件数は D1（バインディング `DB`）に1記事1行で持つ。
  *
- * バインディングが無い環境（ローカルで wrangler.dev.toml を通していない、
+ * バインディングが無い環境（next dev で wrangler の準備に失敗した、
  * プレビューにバインドしていない）では 503 を返す。UI はそれを見てボタンを引っ込める。
  */
 
@@ -62,8 +62,13 @@ function isPlausibleSlug(slug: string): boolean {
 }
 
 function getEnv(): CloudflareEnv | undefined {
-  // next dev で setupDevPlatform を通していない、next build の解析中などは undefined になる
-  return getOptionalRequestContext()?.env;
+  // Workers の外（next build の解析中、next dev で wrangler の準備に失敗したとき）は例外になる。
+  // そのときはバインディングが無いものとして 503 を返す
+  try {
+    return getCloudflareContext().env as CloudflareEnv;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

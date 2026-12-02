@@ -1,7 +1,7 @@
-// `wrangler pages dev` 用の `.dev.vars` を作る。
+// `npm run preview`（opennextjs-cloudflare preview）用の `.dev.vars` を作る。
 //
 // wrangler は `.env.local` も process.env も読まない（Next.js の作法とは別で、`.dev.vars` を見る）。
-// これが無いと `wrangler pages dev` が環境変数なしで動き、Notion API を叩けず
+// これが無いとプレビューの Worker が環境変数なしで動き、Notion API を叩けず
 // 全ページが 503 になる。原因が分かりにくいので毎回自動で同期する。
 //
 // 値の出どころ（後のものが優先）:

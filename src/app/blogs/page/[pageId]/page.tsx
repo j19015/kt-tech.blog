@@ -9,7 +9,7 @@ import { ITEMS_PER_PAGE, isPublic } from '@/lib/blog';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ pageId: string }> }): Promise<Metadata> {
   const { pageId } = await params;

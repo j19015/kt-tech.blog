@@ -1,10 +1,8 @@
 # kt-tech.blog の Cloudflare リソースのうち、Terraform で持つもの。
 #
-# Pages プロジェクト（kt-tech-blog）はここでは管理しない。
-# - シークレットの環境変数があるプロジェクトは import できない（公式ドキュメントに明記）
-# - 管理すると NOTION_API_KEY などの値をすべて state に入れることになる
-# - v5.28 時点で、シークレットを更新すると plain_text に化ける不具合がある（#7450）
-# そのため D1 のバインディングと Turnstile のシークレットは、ダッシュボードで Pages に設定する。
+# Worker（kt-tech-blog）はここでは管理しない。
+# D1 のバインディングはリポジトリ直下の wrangler.jsonc に書き、デプロイは GitHub Actions が行う。
+# シークレット（NOTION_API_KEY など）の値を state に入れないよう、Secret も Terraform では扱わない。
 # 手順は README.md を参照。
 
 variable "account_id" {
@@ -43,7 +41,7 @@ resource "cloudflare_turnstile_widget" "reactions" {
 }
 
 output "d1_database_id" {
-  description = "Pages の D1 バインディング（変数名 DB）に選ぶデータベースの ID"
+  description = "wrangler.jsonc の D1 バインディング（変数名 DB）に書くデータベースの ID"
   value       = cloudflare_d1_database.reactions.id
 }
 
@@ -53,7 +51,7 @@ output "turnstile_sitekey" {
 }
 
 output "turnstile_secret" {
-  description = "Pages の Secret TURNSTILE_SECRET_KEY に入れる値。`./tf.sh output -raw turnstile_secret` で表示"
+  description = "Worker の Secret TURNSTILE_SECRET_KEY に入れる値。`./tf.sh output -raw turnstile_secret` で表示"
   value       = cloudflare_turnstile_widget.reactions.secret
   sensitive   = true
 }

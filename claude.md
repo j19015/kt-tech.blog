@@ -2,7 +2,7 @@
 
 ## プロジェクト概要
 
-kt-tech.blogは、Next.js 15とTypeScriptで構築された技術ブログサイトです。**Notion API**（REST直接fetch）をヘッドレスCMSとして使用し、**Cloudflare Pages**（Edge Runtime）にデプロイしています。CDN Cache Ruleで全ページを高速配信。
+kt-tech.blogは、Next.js 15とTypeScriptで構築された技術ブログサイトです。**Notion API**（REST直接fetch）をヘッドレスCMSとして使用し、**Cloudflare Workers**（OpenNext）にデプロイしています。CDN Cache Ruleで全ページを高速配信。
 
 ## 技術スタック
 
@@ -18,11 +18,11 @@ kt-tech.blogは、Next.js 15とTypeScriptで構築された技術ブログサイ
 - **Highlight.js** — シンタックスハイライト（ライト/ダーク対応）
 
 ### デプロイ・インフラ
-- **Cloudflare Pages** (`@cloudflare/next-on-pages`)
+- **Cloudflare Workers** (`@opennextjs/cloudflare`。設定は `wrangler.jsonc` と `open-next.config.ts`)
 - **Cloudflare R2** — 画像ホスティング（eyecatch等）
 - **Cloudflare CDN Cache Rule** — 動的ページを7日間キャッシュ
 - **GitHub Actions** — CI/CD（ビルド→デプロイ→キャッシュパージ→ウォーム）
-- **Edge Runtime必須** — 全ての動的ルートに `export const runtime = 'edge'` が必要
+- **`dynamic = 'force-dynamic'`** — Notion から読むルートはリクエストのたびに描画する（`runtime = 'edge'` は OpenNext 非対応なので使わない）
 
 ### 画像生成
 - **Gemini Nano Banana Pro** (`gemini-3-pro-image-preview`) — eyecatch自動生成
@@ -31,18 +31,18 @@ kt-tech.blogは、Next.js 15とTypeScriptで構築された技術ブログサイ
 
 ## 重要な制約事項
 
-### Cloudflare Pages (Edge Runtime)
-- **ISR (`revalidate`) は使用不可** — Edge Runtimeのみ対応
-- **`generateStaticParams()` は使用不可** — Edge Runtimeと非互換
-- 全ての動的ルートに `export const runtime = 'edge'` を設定すること
-- Node.js専用APIは使えない（`fs`, `path`, `crypto`等）
-- `@notionhq/client` は使えない（crypto依存）→ REST API直接fetch
+### Cloudflare Workers（OpenNext）
+- **ISR (`revalidate`) と `generateStaticParams()` は使わない** — 鮮度は CDN の `s-maxage` で決める
+- Notion から読むルートには `export const dynamic = 'force-dynamic'` を設定すること（無いとビルド時の内容が焼き込まれる）
+- `export const runtime = 'edge'` は OpenNext が対応していないので付けない
+- ファイルシステムに依存する Node.js API（`fs` など）は使えない
+- `@notionhq/client` はアプリでは使わない → REST API直接fetch
 
 ### Notion API
 - **Database ID (REST)**: `2eca0ffb73d181ffba0aecf7cad44701`
 - **Data Source ID (SDK/MCP)**: `2eca0ffb-73d1-811b-aa8e-000bb9c14a3c`
-- `libs/notion.ts` で直接 `fetch()` を使用（Edge Runtime互換）
-- Edge Runtimeではグローバル変数がリクエスト間で共有されないため、ランタイムでのレート制限は不要
+- `libs/notion.ts` で直接 `fetch()` を使用
+- Worker の isolate ごとに状態が分かれるため、ランタイムでの全体のレート制限はしていない（往復は `libs/notionCache.ts` で減らす）
 
 ### 記事URL構造
 - microCMS移行記事: `/blogs/{microCMS-ID}` (例: `/blogs/psl309s8itir`)
@@ -63,11 +63,11 @@ kt-tech.blog/
 │   │   ├── layout.tsx         # ルートレイアウト
 │   │   ├── page.tsx           # ホームページ
 │   │   ├── blogs/
-│   │   │   ├── [blogId]/      # ブログ詳細（Edge Runtime + loading.tsx）
-│   │   │   └── page/[pageId]/ # ページネーション（Edge Runtime + loading.tsx）
-│   │   ├── categories/        # カテゴリ別記事（Edge Runtime + loading.tsx）
-│   │   ├── tags/              # タグ別記事（Edge Runtime + loading.tsx）
-│   │   ├── archives/          # アーカイブ（Edge Runtime + loading.tsx）
+│   │   │   ├── [blogId]/      # ブログ詳細（force-dynamic + loading.tsx）
+│   │   │   └── page/[pageId]/ # ページネーション（force-dynamic + loading.tsx）
+│   │   ├── categories/        # カテゴリ別記事（force-dynamic + loading.tsx）
+│   │   ├── tags/              # タグ別記事（force-dynamic + loading.tsx）
+│   │   ├── archives/          # アーカイブ（force-dynamic + loading.tsx）
 │   │   ├── searches/          # 検索機能
 │   │   ├── about/             # Aboutページ
 │   │   └── api/
@@ -83,7 +83,8 @@ kt-tech.blog/
 │   └── 0001_reactions.sql     # D1 のスキーマ（reactions）
 ├── infra/                     # Terraform（D1・Turnstile）。手順は infra/README.md
 ├── env.d.ts                   # CloudflareEnv（D1 バインディングなど）の型
-├── wrangler.dev.toml          # next dev 専用。ローカルの D1 を DB として生やす（本番は読まない）
+├── wrangler.jsonc             # Worker の設定（D1 のバインディングなど）。デプロイ・preview・next dev が読む
+├── open-next.config.ts        # OpenNext の設定
 ├── scripts/
 │   ├── generate-eyecatch.mjs      # eyecatch生成（未設定のみ、WebP出力）
 │   └── generate-eyecatch-all.mjs  # eyecatch全記事生成（WebP出力）
@@ -121,7 +122,7 @@ Terraform 用は `infra/.env.op` に分けてある（`infra/tf.sh` が自分で
   「Sync article metadata to Notion」ステップにだけ渡す（GitHub Secrets のみ。#572）
 - 1Password の `CLOUDFLARE_API_TOKEN` は Terraform 用のトークンで、GitHub Secrets の同名の値とは別物
 
-### ビルド時 + ランタイム（Cloudflare Pages Settings + GitHub Secrets 両方に設定）
+### ビルド時 + ランタイム（GitHub Secrets に設定。deploy.yml が Worker の Secret にも入れる）
 ```env
 NOTION_API_KEY=ntn_xxx           # Notion APIトークン（Secret）
 NOTION_DATABASE_ID=xxx           # Notion Database ID (REST API用)
@@ -131,12 +132,12 @@ SITE_URL=https://kt-tech.blog   # サイトURL
 
 ### 「参考になった」（Issue #455）
 ```env
-NEXT_PUBLIC_TURNSTILE_SITE_KEY=xxx  # Turnstile のサイトキー。ビルド時に埋まるので GitHub Secrets と Pages の両方に。未設定ならボタンを出さない
-TURNSTILE_SECRET_KEY=xxx            # Turnstile のシークレット。Pages の Secret のみ（ランタイムで使う）
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=xxx  # Turnstile のサイトキー。ビルド時に埋まるので GitHub Secrets に。未設定ならボタンを出さない
+TURNSTILE_SECRET_KEY=xxx            # Turnstile のシークレット。ランタイムで使う。GitHub Secrets に置けばデプロイで Worker の Secret に入る
 ```
 
-D1 はバインディングで渡す（環境変数ではない）。Pages の Settings → Bindings で
-D1 データベース `kt-tech-blog-reactions` を変数名 `DB` で Production / Preview に追加する。
+D1 はバインディングで渡す（環境変数ではない）。`wrangler.jsonc` の `d1_databases` に
+D1 データベース `kt-tech-blog-reactions` を変数名 `DB` で書いてある。
 バインディングが無い環境では `/api/reactions/*` が 503 を返し、ボタンは出ない。
 
 ### CI/CD用（GitHub Secretsのみ）
@@ -196,16 +197,16 @@ NEXT_PUBLIC_R2_BUCKET_URL=xxx    # R2パブリックURL
 
 ## 開発時の注意点
 
-1. **Edge Runtime**: 動的ルートには必ず `export const runtime = 'edge'` を設定
+1. **force-dynamic**: Notion から読むルートには `export const dynamic = 'force-dynamic'` を設定（`runtime = 'edge'` は使わない）
 2. **ISR/SSG不可**: `revalidate` も `generateStaticParams` も使えない
 3. **Notion API**: REST API直接fetch（SDKはcrypto依存で使えない）
 4. **画像ドメイン**: `next.config.js` の `remotePatterns` に追加が必要
 5. **callout UI**: Notionのcalloutブロックは `:::callout` マーカー → プレースホルダー → HTML変換の3段階処理
 6. **見出し**: 絵文字は本文にそのまま残す。目次とアンカーIDを作るときだけ `stripEmoji()`（`src/lib/emoji.ts`）で落とす
-7. **ビルド**: `npx @cloudflare/next-on-pages` で一括ビルド（`--skip-build`不可）
+7. **ビルド**: `npx opennextjs-cloudflare build` で一括ビルド（`.open-next/worker.js` に出る）
 8. **`.npmrc`**: `legacy-peer-deps=true` が必要（vercel build互換）
 9. **コミットメッセージ**: wrangler deployで日本語が拒否されるためCI/CDではASCII指定
-10. **Workerバンドルサイズ**: Edge向けビルドは非同期チャンクを分割せず1ファイルに畳み込む。
+10. **Workerバンドルサイズ**: 圧縮後の上限は Free プラン 3 MiB、Paid プラン 10 MiB（PR Check の Worker size に出る）。
     クライアント専用の重いライブラリ（mermaid など）は `next/dynamic` の `ssr: false` で
     隔離しないと Worker のバンドルに載る（`src/components/Mermaid/MermaidLoader.tsx` 参照）
 11. **Notion画像の署名切れ**: アップロード画像のURLは1時間で失効するため、本文には
@@ -222,9 +223,7 @@ NEXT_PUBLIC_R2_BUCKET_URL=xxx    # R2パブリックURL
 ## 「参考になった」（D1）の運用
 
 - 件数は D1 `kt-tech-blog-reactions` の `reactions` テーブルに1記事1行（キーは `Blog.id`）
-- **wrangler.toml は置かない。** Pages に wrangler.toml があると `wrangler pages deploy` が
-  それを設定の正とし、ダッシュボードのバインディングや `nodejs_compat` を上書きする。
-  バインディングはダッシュボードで管理し、ローカル用の設定は `wrangler.dev.toml` に分けてある
+- バインディングは `wrangler.jsonc` で管理する。ダッシュボードで足しても次のデプロイで消える
 - 本番へのスキーマ適用（初回・変更時。ファイル名で DB を引くので ID は書かなくてよい）:
   `npx wrangler d1 execute kt-tech-blog-reactions --remote --file=migrations/0001_reactions.sql`
 - ローカルで試す: `npm run db:migrate:local` → `.env.local` に Turnstile のテスト用キー
@@ -271,6 +270,6 @@ NEXT_PUBLIC_R2_BUCKET_URL=xxx    # R2パブリックURL
 | `npm run build` | プロダクションビルド |
 | `npm run lint` | ESLint実行 |
 | `npm run db:migrate:local` | ローカルの D1 に migrations/ を適用 |
-| `npx @cloudflare/next-on-pages` | Cloudflare Pages用ビルド |
+| `npm run cf:build` | Cloudflare Workers 用ビルド（OpenNext） |
 | `op run --env-file=.env.op -- node scripts/generate-eyecatch.mjs` | eyecatch未設定記事に画像生成（WebP） |
 | `op run --env-file=.env.op -- node scripts/generate-eyecatch.mjs --dry-run` | 対象記事の確認のみ |

@@ -1,6 +1,6 @@
 // アイキャッチの表示サイズ別の版を R2 に用意するスクリプト。
 //
-// Cloudflare Pages では Next.js の画像最適化が動かない（next.config.js の
+// Next.js の画像最適化は使っていない（next.config.js の
 // `images.unoptimized: true`）ので、R2 に置いた原寸 1376px がどこでも配信される。
 // 一覧カードは 96〜128px、トップのフィーチャーでも 600px しか使わないため、
 // Lighthouse の "Properly size images" が 426KB の削減余地を出していた。

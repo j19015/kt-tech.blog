@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 // 通常は next.config.js の redirects() が描画の前に 308 で寄せるので、ここには来ない。
 // redirects() が効かない環境のための保険として残している（#586）

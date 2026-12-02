@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 import { getDetail, type Blog } from '../../../../libs/notionCache';
 import { siteOgImage } from '@/lib/siteOgImage';
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 export const alt = 'kt-tech.blog';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';

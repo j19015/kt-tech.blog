@@ -1,7 +1,7 @@
 import { getList } from '../../../../libs/notionCache';
 import { isPublic } from '@/lib/blog';
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 /**
  * 検索モーダルの候補表示に使う軽量インデックス。

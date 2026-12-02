@@ -31,19 +31,24 @@ jobs:
         continue-on-error: true
 
       - name: Build
-        run: npx @cloudflare/next-on-pages
+        run: npx opennextjs-cloudflare build
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
           NEXT_PUBLIC_GA_ID: ${{ secrets.NEXT_PUBLIC_GA_ID }}
           SITE_URL: ${{ secrets.SITE_URL }}
 
+      # Worker のサイズを PR ごとに出す（#668）。
+      # 上限は圧縮後で Free プラン 3 MiB、Paid プラン 10 MiB。超えるとデプロイが失敗する
+      - name: Worker size
+        run: npx wrangler deploy --dry-run --outdir .open-next/dry-run 2>&1 | grep -E "Total Upload|gzip" || true
+
   # PR のビルドをこのマシンで動かして Lighthouse で測る（#585）。
   # 以前は本番の URL を測っていたので、結果が PR の変更と関係なく、しかも毎回失敗していた。
   # 本番の継続計測は measure.yml（週1回・3回の中央値）が受け持つ。
   #
   # - GA の ID は渡さない。gtag.js を計測から外し、PR の計測を本番の解析に混ぜないため
-  # - D1（「参考になった」）は無い。ボタンが出ないだけで、ページは表示される
+  # - 「参考になった」のボタンは出ない。Turnstile のサイトキーを渡さないため。ページはそのまま表示される
   # - しきい値は .github/lighthouse-budget.json。このマシンで測った値に余裕を足した
   #   「これ以上悪くしない」線にしている。2026-12-02 の実測（3回のうち良い値）は
   #   LCP 6.5〜7.0 秒、転送量 1,024〜1,168 KiB で、しきい値は LCP 8 秒・転送量 1,400 KiB。
@@ -65,13 +70,14 @@ jobs:
       - run: npm ci --legacy-peer-deps
 
       - name: Build
-        run: npx @cloudflare/next-on-pages
+        run: npx opennextjs-cloudflare build
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
           SITE_URL: ${{ secrets.SITE_URL }}
 
-      # wrangler pages dev は環境変数を .dev.vars から読む（scripts/sync-dev-vars.mjs と同じ）
+      # opennextjs-cloudflare preview（中身は wrangler dev）は、環境変数を .dev.vars から読む
+      # （scripts/sync-dev-vars.mjs と同じ）
       - name: Start the built site
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
@@ -82,23 +88,26 @@ jobs:
           umask 077
           printf 'NOTION_API_KEY=%s\nNOTION_DATABASE_ID=%s\nSITE_URL=%s\n' "$NOTION_API_KEY" "$NOTION_DATABASE_ID" "$SITE_URL" > .dev.vars
           nohup npm run preview:serve > wrangler.log 2>&1 &
+          # プレビューは HTML を圧縮しないので、本番のエッジと同じく gzip で返すプロキシを前に置く。
+          # Lighthouse はプロキシ（8789）を測る
+          nohup node scripts/lighthouse-gzip-proxy.mjs 8789 8788 > proxy.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -sf -o /dev/null http://localhost:8788/; then break; fi
+            if curl -sf -o /dev/null http://localhost:8789/; then break; fi
             sleep 2
           done
           # 1回目は Notion を読むので遅い。測る前に一度開いてキャッシュを温める
           for path in / /blogs/page/1 /blogs/herdr-mobile-tailscale-ssh; do
-            curl -s -o /dev/null -w "WARM %{http_code} %{time_total}s $path\n" "http://localhost:8788${path}"
+            curl -s -o /dev/null -w "WARM %{http_code} %{time_total}s $path\n" "http://localhost:8789${path}"
           done
-          curl -sf -o /dev/null http://localhost:8788/ || { tail -50 wrangler.log; exit 1; }
+          curl -sf -o /dev/null http://localhost:8789/ || { tail -50 wrangler.log; tail -20 proxy.log; exit 1; }
 
       - name: Lighthouse CI
         uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
         with:
           urls: |
-            http://localhost:8788/
-            http://localhost:8788/blogs/page/1
-            http://localhost:8788/blogs/herdr-mobile-tailscale-ssh
+            http://localhost:8789/
+            http://localhost:8789/blogs/page/1
+            http://localhost:8789/blogs/herdr-mobile-tailscale-ssh
           # 1回だけだと LCP が数秒ぶれる。3回測って中央値で判定する
           runs: 3
           uploadArtifacts: true

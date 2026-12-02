@@ -7,4 +7,4 @@ X: https://x.com/tech_koki
 /* SITE */
 Standards: HTML5, CSS3, JavaScript
 Components: Next.js 15, React 19, TypeScript, Tailwind CSS
-Software: Notion (CMS), Cloudflare Pages (Hosting)
+Software: Notion (CMS), Cloudflare Workers (Hosting)

@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 export default async function ArchivePaginationPage({ params }: Props) {
   const { archive, pageId } = await params;

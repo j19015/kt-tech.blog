@@ -2,7 +2,7 @@ import { getDetail } from '../../../../../libs/notionCache';
 import { isPublic } from '@/lib/blog';
 import { articleToMarkdown } from '@/lib/articleMarkdown';
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 /**
  * 記事の Markdown 版（#629）。記事を Claude や ChatGPT に貼って質問したり、
