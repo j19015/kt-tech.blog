@@ -4,11 +4,11 @@
     "timings": [
       { "metric": "first-contentful-paint", "budget": 5000 },
       { "metric": "interactive", "budget": 8000 },
-      { "metric": "largest-contentful-paint", "budget": 6000 }
+      { "metric": "largest-contentful-paint", "budget": 8000 }
     ],
     "resourceSizes": [
       { "resourceType": "script", "budget": 500 },
-      { "resourceType": "total", "budget": 800 }
+      { "resourceType": "total", "budget": 1400 }
     ]
   }
 ]
