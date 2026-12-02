@@ -46,6 +46,9 @@ next-env.d.ts
 # Playwright MCP
 .playwright-mcp/
 
+# next.config.js がビルドのたびに node_modules から写す（KaTeX の CSS とフォント。#619）
+/public/vendor/
+
 # Screenshots
 *.png
 !public/**/*.png

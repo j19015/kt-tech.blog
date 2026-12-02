@@ -8,6 +8,28 @@ if (process.env.NODE_ENV === 'development') {
   });
 }
 
+// KaTeX の CSS とフォントを public に写す（#619）。
+// 記事ページは数式のある記事だけこの CSS を <link> で読む。import すると全記事で読まれるため。
+// 写し先にバージョンを入れて、ファイル名が変わらなくても長期キャッシュできるようにする。
+// node_modules の katex から毎回写すので、katex を更新しても CSS と HTML の版がずれない。
+// public/vendor は .gitignore 済み。
+const KATEX_CSS_HREF = (() => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const dist = path.join(path.dirname(require.resolve('katex/package.json')), 'dist');
+  const { version } = require('katex/package.json');
+  const outDir = path.join(__dirname, 'public', 'vendor', 'katex', version);
+  fs.mkdirSync(path.join(outDir, 'fonts'), { recursive: true });
+  fs.copyFileSync(path.join(dist, 'katex.min.css'), path.join(outDir, 'katex.min.css'));
+  // CSS の src は woff2 → woff → ttf の順で、woff2 を読めるブラウザは woff2 しか取りに行かない
+  for (const file of fs.readdirSync(path.join(dist, 'fonts'))) {
+    if (file.endsWith('.woff2')) {
+      fs.copyFileSync(path.join(dist, 'fonts', file), path.join(outDir, 'fonts', file));
+    }
+  }
+  return `/vendor/katex/${version}/katex.min.css`;
+})();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // ビルドごとに変わる ID。libs/notionCache.ts が Cache API のキーに混ぜて、
@@ -16,6 +38,7 @@ const nextConfig = {
     NOTION_CACHE_BUILD_ID: process.env.GITHUB_RUN_ID
       ? `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT || 1}`
       : String(Date.now()),
+    KATEX_CSS_HREF,
   },
   experimental: {
     cpus: 1,
@@ -54,6 +77,13 @@ const nextConfig = {
         // 配信環境では public/_headers が効くが、ローカルの next start でも同じになるよう
         // ここにも書いておく。
         source: '/fonts/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        // KaTeX の CSS とフォント。パスにバージョンが入っているので長期キャッシュしてよい
+        source: '/vendor/katex/:path*',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
         ],
