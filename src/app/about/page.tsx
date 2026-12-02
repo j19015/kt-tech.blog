@@ -5,7 +5,7 @@ const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
 export const metadata: Metadata = {
   title: 'About',
-  description: 'フロントエンドが主戦場のフルスタックエンジニア Koki のプロフィール。開発で大事にしていること、経歴、React / Next.js / TypeScript / Python / AWS などの技術スタック、資格（応用情報技術者・Registered Scrum Master）。',
+  description: 'フロントエンドが主戦場のフルスタックエンジニア Koki のプロフィール。開発で大事にしていること、経歴、React / Next.js / TypeScript / Python / AWS などの技術スタック、資格（応用情報技術者・Registered Scrum Master・Claude Certified Developer - Foundations）。',
   alternates: {
     canonical: `${siteUrl}/about`,
   },
@@ -215,7 +215,7 @@ export default function About() {
     'レビューでの指摘は大歓迎です'
   ];
 
-  const certifications = ['応用情報技術者', 'Registered Scrum Master'];
+  const certifications = ['応用情報技術者', 'Registered Scrum Master', 'Claude Certified Developer - Foundations'];
 
   const strengths = [
     {
