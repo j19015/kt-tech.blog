@@ -11,6 +11,15 @@ on:
 permissions:
   contents: read
 
+# 本番デプロイは1本ずつ順に流す。
+# 並列に走らせると、先に作った古いビルドが後から上がって新しいビルドを上書きすることがある。
+# 2026-12-02 に #636 と #635 を続けてマージしたとき、#635 の変更が本番から消えた。
+# cancel-in-progress を false にすると、実行中のデプロイは最後まで流し、
+# 待機中のデプロイは最新の1本だけが残る。
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
