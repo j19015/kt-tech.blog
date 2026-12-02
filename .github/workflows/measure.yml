@@ -36,6 +36,9 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          # このジョブは git push しないので、GITHUB_TOKEN を .git/config に残さない（#574）
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -61,7 +64,10 @@ jobs:
           PY
 
       - name: Run Lighthouse
-        run: node scripts/measure-lighthouse.mjs --runs "${{ inputs.runs || '3' }}" --out lighthouse-measure --previous prev.json
+        # 手動実行の入力は env で渡す。run に直接埋めると、入力の文字列がシェルの一部として実行される
+        env:
+          RUNS: ${{ inputs.runs || '3' }}
+        run: node scripts/measure-lighthouse.mjs --runs "$RUNS" --out lighthouse-measure --previous prev.json
 
       - name: Job summary
         run: cat lighthouse-measure/summary.md >> "$GITHUB_STEP_SUMMARY"

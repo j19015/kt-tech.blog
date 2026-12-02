@@ -121,8 +121,17 @@ const nextConfig = {
               "base-uri 'self'",
               "form-action 'self'",
               "frame-ancestors 'none'",
+              // 違反の送り先（#573）。report-uri は古い形式だが Firefox などはこちらしか読まない。
+              // report-to は下の Reporting-Endpoints で名前を付けた送り先を指す
+              'report-uri /api/csp-report',
+              'report-to csp',
             ].join('; '),
           },
+          { key: 'Reporting-Endpoints', value: 'csp="/api/csp-report"' },
+          // https で開いたブラウザに、以後1年は http で接続させない。
+          // サブドメイン（img. や me.）には広げないので includeSubDomains / preload は付けない。
+          // Cloudflare のダッシュボードで HSTS を有効にしている場合もヘッダーが重なるだけで害はない
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           // クリックジャッキング対策。CSP の frame-ancestors 'none' と同じ意味だが、
