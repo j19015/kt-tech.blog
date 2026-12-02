@@ -8,11 +8,10 @@ import { stripEmoji } from '@/lib/emoji';
 import { FIGURE_PATTERN, renderFigure } from '@/figures';
 import '../../../../styles/markdown.css';
 import '../../../../styles/hljs-theme.css';
-// KaTeX の CSS は数式の有無に関わらず記事ページで読み込まれる（約23KB、gzipで7KB程度）。
-// dangerouslySetInnerHTML で本文を描画している以上、記事ごとに出し分けられないため。
-// フォントは実際に数式の字形が使われたときだけ取得されるので、
-// 数式のない記事でフォントの転送は発生しない。
-import 'katex/dist/katex.min.css';
+// KaTeX の CSS は import しない。import すると数式のない記事でも、描画を止める CSS が
+// 1本増える（#619）。数式のある記事だけ、本文の HTML を見て <link> を出す（下の return 内）。
+// CSS とフォントは next.config.js がビルドのたびに node_modules/katex から public に写す。
+const KATEX_CSS_HREF = process.env.KATEX_CSS_HREF;
 
 // Edge Runtime互換のHTML操作ヘルパー（cheerio不使用）
 function stripHtml(html: string): string {
@@ -538,8 +537,13 @@ export default async function StaticDetailPage({
     ],
   };
 
+  // KaTeX が出力した数式があるか。数式は class="katex" の要素になる
+  const hasMath = processedHtml.includes('class="katex');
+
   return (
     <>
+      {/* precedence を付けると React が <head> に移し、ほかの CSS と同じく描画前に読み込む */}
+      {hasMath && KATEX_CSS_HREF && <link rel='stylesheet' href={KATEX_CSS_HREF} precedence='default' />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
       {/* 最後をタイトルではなくカテゴリにする。

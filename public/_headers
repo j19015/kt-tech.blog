@@ -5,3 +5,8 @@
 # ページを開くたびに33個のサブセットへ条件付きリクエストが飛ぶ。
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+# KaTeX の CSS とフォント（数式のある記事だけが読む。#619）。
+# next.config.js が node_modules/katex から写し、パスにバージョンが入っているので immutable でよい。
+/vendor/katex/*
+  Cache-Control: public, max-age=31536000, immutable
