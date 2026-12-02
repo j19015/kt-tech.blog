@@ -1,5 +1,12 @@
-# Cloudflare Pages のヘッダ設定（ビルド時に .vercel/output/static/_headers として配置される）。
+# 静的ファイルのヘッダ設定（ビルド時に .open-next/assets/_headers として配置され、
+# Workers の静的アセットが読む。#668）。
 #
+# /_next/static/ のファイル名には内容ハッシュが入るので、1年 immutable にする。
+# next-on-pages は自動で付けていたが、OpenNext では付かないので自分で書く
+# （書かないと max-age=0 になり、再訪問のたびに条件付きリクエストが飛ぶ）。
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # フォントのファイル名は Google が付けた内容ハッシュなので、中身が変われば名前も変わる。
 # next/font が使っていた /_next/static/media/ と同じく1年 immutable にしておかないと、
 # ページを開くたびに33個のサブセットへ条件付きリクエストが飛ぶ。
