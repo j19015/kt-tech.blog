@@ -16,6 +16,9 @@ export const runtime = 'edge';
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
+/** ReactionButton がウィジェットに付ける action。siteverify の応答と照合する */
+const TURNSTILE_ACTION = 'reaction';
+
 /** Turnstile のトークンは最大 2048 文字（公式の仕様） */
 const MAX_TOKEN_LENGTH = 2048;
 
@@ -95,14 +98,17 @@ async function verifyTurnstile(secret: string, token: string, ip: string | null)
   try {
     const res = await fetch(SITEVERIFY_URL, { method: 'POST', body: form });
     if (!res.ok) return false;
-    const data = (await res.json()) as { success?: boolean; hostname?: string };
+    const data = (await res.json()) as { success?: boolean; hostname?: string; action?: string };
     if (data.success !== true) return false;
     // 自サイトで発行されたトークンかも確かめる（Cloudflare の推奨）。
     // ウィジェットの許可ドメインを広げたときに、別ホストのトークンを通さないため。
     // 開発中は Turnstile のテスト用キーが hostname を "example.com" で返すので照合しない
     if (process.env.NODE_ENV !== 'production') return true;
     const expected = process.env.SITE_URL ? new URL(process.env.SITE_URL).hostname : null;
-    return expected !== null && data.hostname === expected;
+    if (expected === null || data.hostname !== expected) return false;
+    // ウィジェットが付けた action も照合する（Cloudflare の推奨、#571）。
+    // 同じサイトキーで別の用途のウィジェットを置いたとき、そのトークンで加算させないため
+    return data.action === TURNSTILE_ACTION;
   } catch {
     return false;
   }
