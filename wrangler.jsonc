@@ -33,7 +33,7 @@
       "binding": "DB",
       "database_name": "kt-tech-blog-reactions",
       // `cd infra && ./tf.sh output d1_database_id` で出る ID。秘密の値ではない
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "1a37207f-1837-4b1e-97a1-ef1f3f01a105",
       "migrations_dir": "migrations"
     }
   ]
