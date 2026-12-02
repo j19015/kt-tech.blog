@@ -135,7 +135,7 @@ export const Footer = () => {
 
         <div className='mt-10 flex flex-col gap-1 border-t border-slate-200 pt-6 text-xs text-slate-500 dark:border-slate-800 sm:flex-row sm:justify-between'>
           <p>© {new Date().getFullYear()} kt-tech.blog</p>
-          <p>Built with Next.js &amp; Cloudflare Pages</p>
+          <p>Built with Next.js &amp; Cloudflare Workers</p>
         </div>
 
         {/* 飾りのワードマーク。幅に合わせて文字の大きさを決め（cqw）、下端を少し切って沈ませる */}

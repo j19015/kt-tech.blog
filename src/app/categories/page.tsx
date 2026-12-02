@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteUrl}/categories` },
 };
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 export default async function CategoriesPage() {
   const [{ contents }, categoryData] = await Promise.all([

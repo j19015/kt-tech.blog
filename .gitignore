@@ -33,7 +33,7 @@ yarn-error.log*
 # 1Password の参照（op://...）だけで値は入っていない。op run が読む
 !.env.op
 
-# wrangler pages dev が読む環境変数。.env.local / 1Password（op run）から生成するのでコミットしない
+# npm run preview（wrangler）が読む環境変数。.env.local / 1Password（op run）から生成するのでコミットしない
 .dev.vars
 
 # vercel
@@ -58,7 +58,7 @@ next-env.d.ts
 .open-next/
 .gcp-sa-key.json
 
-# wrangler / next-on-pages の作業ディレクトリ
+# wrangler の作業ディレクトリ（ローカルの D1 など）
 .wrangler
 
 # Terraform

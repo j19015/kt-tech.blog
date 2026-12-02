@@ -1,0 +1,40 @@
+// Cloudflare Workers の設定（#668 で Pages から Workers + OpenNext に移した）。
+// `npm run deploy`（GitHub Actions の deploy.yml）と `npm run preview`、`next dev` が読む。
+//
+// 環境変数のうち秘密の値（NOTION_API_KEY など）はここに書かない。
+// deploy.yml が GitHub の secrets から Worker の Secret に入れる。
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kt-tech-blog",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-08-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // public/ と Next.js の静的ファイル。public/_headers もここで効く
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // 独自ドメイン kt-tech.blog はまだ Pages に付いている。
+  // workers.dev で動作を確かめてから、ダッシュボードで Worker に付け替える（#668）。
+  "workers_dev": true,
+  // Worker の応答を Worker の手前でキャッシュする（Workers Caching）。
+  // Pages ではゾーンの Cache Rule（7日）が効いていたが、Worker の応答にはゾーンの
+  // Cache Rule が効かない。鮮度は next.config.js の Cache-Control（s-maxage）で決まる。
+  // キャッシュのキーに Worker のバージョンが入るので、デプロイのたびに作り直される
+  "cache": {
+    "enabled": true
+  },
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      // 「参考になった」の件数（Terraform の infra/main.tf で管理）
+      "binding": "DB",
+      "database_name": "kt-tech-blog-reactions",
+      // `cd infra && ./tf.sh output d1_database_id` で出る ID。秘密の値ではない
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

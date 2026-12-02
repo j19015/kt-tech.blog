@@ -1,7 +1,7 @@
 import { BOT_RETRY_WAIT_MS, getList } from '../../../libs/notionCache';
 import { isPublic } from '@/lib/blog';
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 /**
  * /llms.txt（https://llmstxt.org/ の形式）。AI ツールがこのブログの全体像と記事を辿るための目次。

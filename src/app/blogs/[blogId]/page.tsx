@@ -99,7 +99,7 @@ import { SiQiita, SiX } from 'react-icons/si';
 const TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 type Props = {
   params: Promise<{ blogId: string }>;

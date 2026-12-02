@@ -1,7 +1,7 @@
 /**
  * アイキャッチ画像の URL 変換。
  *
- * Cloudflare Pages では Next.js の画像最適化が動かないので
+ * Next.js の画像最適化は使っていないので
  * （next.config.js の `images.unoptimized: true`）、R2 に置いた原寸 1376px が
  * どこでもそのまま配信される。一覧カードでの表示は 96〜128px、
  * トップのフィーチャーでも 600px しかなく、1枚あたり数十 KB を捨てていた。

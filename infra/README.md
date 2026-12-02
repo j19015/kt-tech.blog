@@ -8,7 +8,7 @@ kt-tech.blog の Cloudflare リソースのうち、Terraform で管理してい
 | Turnstile ウィジェット `kt-tech.blog reactions` | Terraform（`main.tf`） |
 | WAF のレート制限（`/api/*`、http_ratelimit） | Terraform（`main.tf`） |
 | D1 のテーブル | `migrations/*.sql` を wrangler で流す |
-| Pages プロジェクト（バインディング・環境変数） | ダッシュボード（理由は `main.tf` の冒頭） |
+| Worker（バインディング） | リポジトリ直下の `wrangler.jsonc`。デプロイは GitHub Actions |
 | Cache Rule・R2 のアイキャッチ用バケットなど | ダッシュボード（未移行） |
 
 state は非公開の R2 バケット `kt-tech-blog-tfstate` に置いている。Turnstile のシークレットが
@@ -20,7 +20,7 @@ state は非公開の R2 バケット `kt-tech-blog-tfstate` に置いている�
    - Account / D1 / Edit
    - Account / Turnstile Sites / Edit
    - Account / Account Settings / Read
-   - Account / Cloudflare Pages / Edit（シークレットを Pages に入れるときに使う）
+   - Account / Workers Scripts / Edit（シークレットを Worker に入れるときに使う）
    - Account / Workers R2 Storage / Edit（state 用のバケットを作るときに使う）
    - Zone / Zone / Read と Zone / Zone WAF / Edit（レート制限。Zone Resources は kt-tech.blog だけ）
 2. トークンを 1Password の保管庫 `Private` / アイテム `[Private] kt-tech.blog 認証情報`（ID `a2lul7aruumpg63hnrzzrkqlhi`。参照は名前の変更に強いよう ID で書く） に `CLOUDFLARE_API_TOKEN`
@@ -71,13 +71,13 @@ R2 の権限を持つ API トークンはそのまま S3 互換キーとして�
    op run --env-file=.env.op -- npx wrangler d1 execute kt-tech-blog-reactions --remote --file=../migrations/0001_reactions.sql
    ```
 
-2. Pages（kt-tech-blog → 設定 → バインディング）に D1 を変数名 `DB` で追加する（Production）
-3. Turnstile のシークレットを Pages の Secret に入れる。値は画面に出さずにそのまま渡す
+2. D1 の ID（`./tf.sh output d1_database_id`）を、リポジトリ直下の `wrangler.jsonc` の `database_id` に書く
+3. Turnstile のシークレットを Worker の Secret に入れる。値は画面に出さずにそのまま渡す
 
    ```bash
-   ./tf.sh output -raw turnstile_secret | op run --env-file=.env.op -- npx wrangler pages secret put TURNSTILE_SECRET_KEY --project-name kt-tech-blog
+   ./tf.sh output -raw turnstile_secret | op run --env-file=.env.op -- npx wrangler secret put TURNSTILE_SECRET_KEY --name kt-tech-blog
    ```
 
 4. サイトキー（`./tf.sh output -raw turnstile_sitekey`、公開してよい値）を
-   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` として GitHub Secrets と Pages の環境変数の両方に入れる
+   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` として GitHub Secrets に入れる
 5. 再デプロイする（環境変数とバインディングはデプロイ時に反映される）

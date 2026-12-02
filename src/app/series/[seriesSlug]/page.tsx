@@ -11,7 +11,7 @@ import { SeriesPostList } from '@/components/Series/SeriesPostList';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ seriesSlug: string }> };
 

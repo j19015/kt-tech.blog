@@ -19,7 +19,7 @@ const feedImage = (url: string | undefined): string | undefined => {
   return resolved?.startsWith('https://img.kt-tech.blog/') ? resolved : undefined;
 };
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';

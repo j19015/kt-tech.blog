@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteUrl}/series` },
 };
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 export default async function SeriesIndexPage() {
   const { contents } = await getList().catch(() => ({ contents: [], totalCount: 0, offset: 0, limit: 0 }));

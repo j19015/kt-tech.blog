@@ -39,11 +39,11 @@ export const metadata = {
   },
 };
 
-// Edge Runtime でリクエスト時にNotionから取得する。
-// ビルド時プリレンダのままだと新記事がデプロイまで反映されないため
-// （Cloudflare Pages では ISR / revalidate が使えないので Edge + CDNキャッシュで代替）。
+// リクエスト時にNotionから取得する。
+// ビルド時プリレンダのままだと新記事がデプロイまで反映されないため、
+// 毎回描画し、CDN キャッシュで負荷を抑える。
 // 鮮度は next.config.js の Cache-Control（s-maxage）で制御する。
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 export default async function StaticPage() {
   const [{ contents }, categoryData] = await Promise.all([

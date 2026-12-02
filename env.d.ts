@@ -1,12 +1,12 @@
-// Cloudflare Pages のバインディングと環境変数の型。
-// `getOptionalRequestContext()?.env` がこの形になる。
+// Cloudflare Workers のバインディングと環境変数の型（設定は wrangler.jsonc）。
+// `getCloudflareContext().env` をこの形として読む。
 //
-// どちらも無い環境（wrangler.dev.toml を通さない起動、バインドしていないプレビュー）が
+// どちらも無い環境（wrangler の準備に失敗した next dev、バインドしていないプレビュー）が
 // あるので optional にしてある。
 interface CloudflareEnv {
   /** 「参考になった」の件数（D1: kt-tech-blog-reactions） */
   DB?: D1Database;
-  /** Turnstile のシークレット。Pages の Secret に置く */
+  /** Turnstile のシークレット。Worker の Secret に置く */
   TURNSTILE_SECRET_KEY?: string;
 }
 

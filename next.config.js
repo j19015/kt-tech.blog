@@ -1,11 +1,12 @@
 // next dev でも Cloudflare のバインディング（D1 の `DB`）を使えるようにする。
-// 本番のビルドとデプロイには関係しない。wrangler.dev.toml の冒頭も参照。
+// wrangler.jsonc を読み、ローカルの D1（.wrangler/ 以下の SQLite）につなぐ。本番には関係しない。
 if (process.env.NODE_ENV === 'development') {
-  const { setupDevPlatform } = require('@cloudflare/next-on-pages/next-dev');
-  setupDevPlatform({ configPath: './wrangler.dev.toml' }).catch((error) => {
-    // 起動できなくてもサイトは見られる。「参考になった」が出ないだけにする
-    console.warn(`[next.config] setupDevPlatform に失敗したので D1 なしで起動する: ${error}`);
-  });
+  import('@opennextjs/cloudflare')
+    .then(({ initOpenNextCloudflareForDev }) => initOpenNextCloudflareForDev())
+    .catch((error) => {
+      // 起動できなくてもサイトは見られる。「参考になった」が出ないだけにする
+      console.warn(`[next.config] initOpenNextCloudflareForDev に失敗したので D1 なしで起動する: ${error}`);
+    });
 }
 
 // KaTeX の CSS とフォントを public に写す（#619）。
@@ -32,6 +33,11 @@ const KATEX_CSS_HREF = (() => {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // メタデータ（title・canonical・OGP など）を、どの閲覧者にも <head> に入れて返す。
+  // Next.js 15.2 からは <body> の後ろへストリームで流すのが既定で、
+  // Google は <body> の canonical を無視する（Search Console で「重複」扱いになった）。
+  // Pages の Edge Runtime ではこの設定が効かず、postinstall で Next.js にパッチを当てていた（#668 で廃止）
+  htmlLimitedBots: /.*/,
   // ビルドごとに変わる ID。libs/notionCache.ts が Cache API のキーに混ぜて、
   // デプロイのたびに Notion を読み直す（CDN のパージでは Cache API が消えないため）
   env: {
@@ -74,7 +80,7 @@ const nextConfig = {
     return [
       {
         // 取り込んだ Noto Sans JP。ファイル名が内容ハッシュなので長期キャッシュしてよい。
-        // 配信環境では public/_headers が効くが、ローカルの next start でも同じになるよう
+        // 配信環境では public/_headers（Workers の静的ファイル）が効くが、ローカルの next start でも同じになるよう
         // ここにも書いておく。
         source: '/fonts/:path*',
         headers: [
@@ -90,7 +96,7 @@ const nextConfig = {
       },
       {
         // トップページは新着記事の鮮度を優先して s-maxage を短くする。
-        // Cloudflare Pages では ISR が使えないため、Edge Runtime + このヘッダで
+        // ページはリクエストのたびに描画し（dynamic = 'force-dynamic'）、このヘッダで
         // 「5分ごとに裏で作り直す」ISR相当の挙動にしている。
         source: '/',
         headers: [

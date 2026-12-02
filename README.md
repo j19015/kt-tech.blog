@@ -25,17 +25,17 @@ Notion で書いた記事を、Next.js 15 (Edge Runtime) + Cloudflare Pages で�
 
 | レイヤー | 技術 |
 |---|---|
-| フレームワーク | Next.js 15 (App Router, Edge Runtime) |
+| フレームワーク | Next.js 15 (App Router) |
 | 言語 / UI | TypeScript, React 19, Tailwind CSS, shadcn/ui |
-| CMS | Notion REST API（`libs/notion.ts` で直接 `fetch`。SDK は crypto 依存で Edge では動かない） |
+| CMS | Notion REST API（`libs/notion.ts` で直接 `fetch`。SDK は使っていない） |
 | 本文レンダリング | markdown-it, highlight.js, KaTeX, Mermaid |
-| ホスティング | Cloudflare Pages (`@cloudflare/next-on-pages`) |
+| ホスティング | Cloudflare Workers（[OpenNext](https://opennext.js.org/cloudflare) の `@opennextjs/cloudflare`） |
 | CDN | Cloudflare CDN + Cache Rule（7 日 TTL） |
 | 画像 | Cloudflare R2 (WebP), Gemini（アイキャッチ生成） |
 | DB | Cloudflare D1（「参考になった」の件数のみ） |
 | bot 対策 | Cloudflare Turnstile |
 | IaC | Terraform（D1・Turnstile。state は R2） |
-| 秘密情報 | 1Password CLI（`op run`）、GitHub Secrets、Pages の Secret |
+| 秘密情報 | 1Password CLI（`op run`）、GitHub Secrets、Worker の Secret |
 | CI/CD | GitHub Actions |
 | 分析 | Google Analytics |
 | OGP | `next/og` で記事ごとに動的生成 |
@@ -77,7 +77,7 @@ npm run preview:op   # → http://localhost:8788（.env.local を使う場合は
 ```
 
 **`npm run start` は本番の再現にならない。** `next start` は Node.js サーバーとして動くが、
-本番は Cloudflare Pages（`@cloudflare/next-on-pages` が生成する Worker）で動いており、
+本番は Cloudflare Workers（`@opennextjs/cloudflare` が生成する Worker）で動いており、
 CSS のバンドル結果もページごとの読み込みも別物になる。実際 `next start` では
 
 - 記事ページに layout の CSS が読み込まれず、`--font-noto-sans-jp` が未定義になる
@@ -91,8 +91,8 @@ CSS のバンドル結果もページごとの読み込みも別物になる。�
 | | 内容 |
 |---|---|
 | `preview:env` | `.env.local` と（`preview:op` のときは）1Password の値から `.dev.vars` を作る。wrangler は `.env.local` も環境変数も読まないので、無いと全ページ 503。`.dev.vars` は平文なので、使い終わったら消してよい |
-| `pages:build` | `@cloudflare/next-on-pages` で本番と同じビルド |
-| `preview:serve` | `wrangler pages dev`。`nodejs_compat` フラグが無いと Worker が起動せず 503 |
+| `cf:build` | `opennextjs-cloudflare build` で本番と同じビルド（`.open-next/` に出る） |
+| `preview:serve` | `opennextjs-cloudflare preview`。wrangler.jsonc の設定（D1 はローカル）で Worker を起動する |
 
 ### コマンド
 
@@ -103,7 +103,7 @@ CSS のバンドル結果もページごとの読み込みも別物になる。�
 | `npm run lint` | ESLint |
 | `npm run preview:op` | 本番と同じビルドをローカルで起動（1Password） |
 | `npm run preview` | 同上（`.env.local`） |
-| `npm run pages:build` | Cloudflare Pages 用ビルド |
+| `npm run cf:build` | Cloudflare Workers 用ビルド |
 | `npm run db:migrate:local` | ローカルの D1 にスキーマを適用 |
 | `op run --env-file=.env.op -- node scripts/generate-eyecatch.mjs` | アイキャッチ未設定の記事に画像を生成（`--dry-run` で対象確認のみ） |
 | `op run --env-file=.env.op -- node scripts/lint-content.mjs` | Notion の記事を品質チェック |
@@ -116,8 +116,8 @@ CSS のバンドル結果もページごとの読み込みも別物になる。�
 gh workflow run deploy.yml
 ```
 
-1. `@cloudflare/next-on-pages` でビルド
-2. `wrangler pages deploy` で Cloudflare Pages にデプロイ
+1. `opennextjs-cloudflare build` でビルド
+2. `opennextjs-cloudflare deploy` で Cloudflare Workers にデプロイ（実行時に使う秘密の値も GitHub Secrets から Worker の Secret に入れる）
 3. CDN キャッシュを全パージ
 4. トップ・一覧・公開中の全記事を叩いてキャッシュをウォーム
 5. 検索エンジンにサイトマップを通知
@@ -179,12 +179,12 @@ NEXT_PUBLIC_R2_BUCKET_URL=
 
 ```env
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=   # ビルド時に埋まる。GitHub Secrets にも置く。未設定ならボタンを出さない
-TURNSTILE_SECRET_KEY=             # Pages の Secret
+TURNSTILE_SECRET_KEY=             # Worker の Secret（GitHub Secrets に置けばデプロイで入る）
 ```
 
-件数は D1（`kt-tech-blog-reactions`、Pages のバインディング名 `DB`）に持つ。
-`NOTION_API_KEY` と `TURNSTILE_SECRET_KEY` は Pages では Secret（暗号化）として置いている。
-ローカルでは `npm run db:migrate:local` のあと `npm run dev` で、`wrangler.dev.toml` のローカル D1 につながる。
+件数は D1（`kt-tech-blog-reactions`、バインディング名 `DB`。wrangler.jsonc に書いてある）に持つ。
+`NOTION_API_KEY` と `TURNSTILE_SECRET_KEY` は Worker の Secret（暗号化）として置いている。
+ローカルでは `npm run db:migrate:local` のあと `npm run dev` で、ローカルの D1 につながる。
 詳しくは [claude.md](claude.md#参考になったd1の運用)。
 
 </details>
@@ -239,15 +239,17 @@ docs/              構成図（architecture.html が元データ）
 .github/workflows/ デプロイと PR チェック
 public/            静的ファイル、manifest.json、opensearch.xml
 .env.op            1Password の参照だけを並べたファイル（値は入っていない）
-wrangler.dev.toml  next dev 専用。ローカルの D1 を DB として生やす
+wrangler.jsonc     Worker の設定（D1 のバインディングなど）。next dev と preview も読む
+open-next.config.ts OpenNext の設定
 env.d.ts           CloudflareEnv（D1 バインディングなど）の型
 ```
 
 ## 開発時の制約
 
-- 動的ルートには必ず `export const runtime = 'edge'` を付ける
-- Edge Runtime なので ISR (`revalidate`) と `generateStaticParams` は使えない
-- Node.js 専用 API（`fs`, `path`, `crypto` など）は使えない
+- Notion から読むルートには `export const dynamic = 'force-dynamic'` を付ける（付けないとビルド時の内容が焼き込まれる）
+- ISR (`revalidate`) と `generateStaticParams` は使わない。鮮度は CDN の `s-maxage` で決める
+- Workers 上で動くので、`fs` などファイルシステムに依存する Node.js API は使えない
+- `runtime = 'edge'` は OpenNext が対応していないので付けない
 - 外部画像のドメインは `next.config.js` の `remotePatterns` に追加する
 
 詳しくは [claude.md](claude.md) を参照。

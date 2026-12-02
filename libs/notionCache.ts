@@ -3,8 +3,8 @@
  *
  * ## なぜ要るのか
  *
- * このブログは全ルートが `runtime = 'edge'` で、ページを描くたびに Notion を叩く。
- * Cloudflare Pages では ISR が使えないので、鮮度は CDN の `s-maxage` に任せている。
+ * このブログは全ルートが `dynamic = 'force-dynamic'` で、ページを描くたびに Notion を叩く。
+ * ISR は使わず、鮮度は CDN の `s-maxage` に任せている。
  * つまり **CDN のキャッシュを外したリクエストは、必ず Notion への往復になる**。
  *
  * Notion の公開APIは平均3リクエスト/秒で絞られる。記事1本の描画は
@@ -141,7 +141,7 @@ function memoSet<T>(key: string, entry: Envelope<T>) {
 // -------------------------------------------------------- 層3: Cache API
 
 /**
- * `caches.default` は Cloudflare Workers（= 本番と `wrangler pages dev`）にしか無い。
+ * `caches.default` は Cloudflare Workers（= 本番と `npm run preview`）にしか無い。
  * `next build` の静的解析や `next dev` の Node 側では undefined なので、
  * 触る前に必ず確認する。無ければメモリ層だけで動く。
  */

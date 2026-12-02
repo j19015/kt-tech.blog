@@ -31,12 +31,17 @@ jobs:
         continue-on-error: true
 
       - name: Build
-        run: npx @cloudflare/next-on-pages
+        run: npx opennextjs-cloudflare build
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
           NEXT_PUBLIC_GA_ID: ${{ secrets.NEXT_PUBLIC_GA_ID }}
           SITE_URL: ${{ secrets.SITE_URL }}
+
+      # Worker のサイズを PR ごとに出す（#668）。
+      # 上限は圧縮後で Free プラン 3 MiB、Paid プラン 10 MiB。超えるとデプロイが失敗する
+      - name: Worker size
+        run: npx wrangler deploy --dry-run --outdir .open-next/dry-run 2>&1 | grep -E "Total Upload|gzip" || true
 
   lighthouse:
     runs-on: ubuntu-latest

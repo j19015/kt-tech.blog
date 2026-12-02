@@ -2,7 +2,7 @@ import { getList } from '../../../../../libs/notionCache';
 import { isNotionId, isPublishedArticlePage, normalizeNotionId } from '../../../../../libs/notion';
 import { verifyImageBlockId } from '../../../../../libs/imageSignature';
 
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 const NOTION_API_BASE = 'https://api.notion.com/v1';
 const NOTION_VERSION = '2022-06-28';

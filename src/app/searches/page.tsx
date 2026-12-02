@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 // これが無いとビルド時に一度だけ getList() が走り、その結果が静的に焼き込まれる。
 // 新しく公開した記事は次のデプロイまで検索に出てこなかった。
-export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
 export default async function StaticPage() {
   const { contents } = await getList().catch(() => ({ contents: [], totalCount: 0, offset: 0, limit: 0 }));
