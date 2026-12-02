@@ -185,11 +185,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: {
       canonical: pageUrl,
-      // alternates はレイアウトの値と混ざらず丸ごと置き換わるので、RSS もここに書き直す。
-      // 以前は canonical だけを書いていて、記事ページからは RSS を自動検出できなかった。
+      // RSS の <link> はレイアウトの <head> に直接書いている。
       // Markdown 版は AI ツール向け（#629）
       types: {
-        'application/rss+xml': `${process.env.SITE_URL}/feed.xml`,
         'text/markdown': `${pageUrl}/md`,
       },
     },
