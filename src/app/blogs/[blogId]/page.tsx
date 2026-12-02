@@ -609,7 +609,6 @@ export default async function StaticDetailPage({
                   画像は unoptimized なので next/image を使っても素の img と同じものが出る。 */}
               <picture>
                 <source media='(min-width: 640px)' srcSet={toCustomHost(blog.eyecatch?.url) || '/images/no_image_generated.png'} />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={TRANSPARENT_PIXEL}
                   alt=''
