@@ -264,8 +264,9 @@ export default function About() {
 
       {/* ヘッダー・フッター・記事ページと同じ max-w-6xl。ここだけ幅が違うと左端がずれる */}
       <div className='mx-auto max-w-6xl px-4'>
-        {/* ヒーロー。情報を詰めず、名前と一行だけ置いて余白を大きく取る */}
-        <header className='py-20 sm:py-28'>
+        {/* ヒーロー。情報を詰めず、名前と一行だけ置く。
+            上の余白はパンくずがあるので控えめにし、スマホの1画面目に本文の入口まで入れる（#632） */}
+        <header className='pb-16 pt-8 sm:pb-24 sm:pt-12'>
           <img
             src='/images/meow_koki.webp'
             alt='Koki'
@@ -275,9 +276,8 @@ export default function About() {
             Koki
           </h1>
           <p className='mt-4 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-300'>
-            フロントエンドが主戦場のフルスタックエンジニアです。
-            コードを書くのと同じくらい、チームの開発がスムーズに回る仕組みを作るのが好きです。
-            静岡からフルリモートで働いています。
+            {/* JSX で改行すると文の間に半角スペースが入るので、1つの文字列にする */}
+            {'フロントエンドが主戦場のフルスタックエンジニアです。コードを書くのと同じくらい、チームの開発がスムーズに回る仕組みを作るのが好きです。静岡からフルリモートで働いています。'}
           </p>
           <div className='mt-8 flex flex-wrap items-center gap-6'>
             <Link href={AUTHOR_PROFILES.github} target='_blank' rel='noopener noreferrer' className={socialLinkClass}>
