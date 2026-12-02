@@ -20,7 +20,8 @@ updates:
       timezone: Asia/Tokyo
     cooldown:
       default-days: 3
-    open-pull-requests-limit: 5
+    # グループにまとめたので PR は通常2本まで。個別の PR が残っていても新しいまとめ PR を出せるよう余裕を持たせる（#657）
+    open-pull-requests-limit: 10
     groups:
       # マイナーとパッチは1本の PR にまとめ、ビルドが通れば自動でマージする
       minor-and-patch:
