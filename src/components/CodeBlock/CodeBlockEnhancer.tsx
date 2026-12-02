@@ -29,7 +29,11 @@ export const CodeBlockEnhancer = () => {
     // コードの多い記事では読み込み直後にメインスレッドが止まっていた（#618）。
     const heights = targets.map(({ pre }) => pre.scrollHeight);
     // 横にはみ出しているか。スマホでは長いコマンドが途中で切れ、横スクロールしないと読めない（#558）
-    const overflows = targets.map(({ pre }) => pre.scrollWidth > pre.clientWidth + 1);
+    // ハイライト済みのブロックは hljs のテーマ（pre code.hljs { overflow-x: auto }）で
+    // <code> の方がスクロールするため、<pre> だけ測ると常に「はみ出していない」になる。両方測る。
+    const overflows = targets.map(
+      ({ pre, code }) => pre.scrollWidth > pre.clientWidth + 1 || code.scrollWidth > code.clientWidth + 1,
+    );
 
     targets.forEach(({ block, code, bar }, i) => {
       block.dataset.enhanced = 'true';
