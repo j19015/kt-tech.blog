@@ -115,6 +115,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           crossOrigin='anonymous'
         />
         <link rel='manifest' href='/manifest.json' />
+        {/* Chrome の「Tab で検索」や Firefox の検索エンジン追加で、アドレスバーからブログ内を検索できる（#631） */}
+        <link rel='search' type='application/opensearchdescription+xml' title='kt-tech.blog' href='/opensearch.xml' />
         {/* 1色固定だとライトモードでもブラウザのバーが暗いままになる。
             OSの設定に合わせて出し分ける */}
         <meta name='theme-color' media='(prefers-color-scheme: light)' content='#ffffff' />
