@@ -5,7 +5,7 @@ const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
 export const metadata: Metadata = {
   title: 'About',
-  description: 'フルスタックエンジニア Koki のプロフィール。React, Next.js, TypeScript, AWS, Python などの技術スタックと経歴。',
+  description: 'フロントエンドが主戦場のフルスタックエンジニア Koki のプロフィール。開発で大事にしていること、経歴、React / Next.js / TypeScript / Python / AWS などの技術スタック、資格（応用情報技術者・Registered Scrum Master）。',
   alternates: {
     canonical: `${siteUrl}/about`,
   },
@@ -19,7 +19,8 @@ import {
   SiRubyonrails, SiPostgresql, SiMysql, SiGooglecloud,
   SiTailwindcss, SiRedux, SiGit,
   SiPrisma, SiPython, SiGo, SiDocker, SiGithubactions,
-  SiCircleci, SiFirebase, SiFastapi, SiReactquery, SiQiita
+  SiCircleci, SiFirebase, SiFastapi, SiReactquery, SiQiita,
+  SiNodedotjs, SiTerraform, SiClaude
 } from 'react-icons/si';
 import { FaAws } from 'react-icons/fa';
 import { VscVscode, VscAzure } from 'react-icons/vsc';
@@ -55,6 +56,7 @@ export default function About() {
     'Next.js': { icon: <SiNextdotjs /> },
     'Rails': { icon: <SiRubyonrails />, color: '#CC0000' },
     'FastAPI': { icon: <SiFastapi />, color: '#009688' },
+    'Node.js': { icon: <SiNodedotjs />, color: '#5FA04E' },
     'Tailwind CSS': { icon: <SiTailwindcss />, color: '#06B6D4' },
     'Prisma': { icon: <SiPrisma />, color: '#2D3748' },
     'PostgreSQL': { icon: <SiPostgresql />, color: '#4169E1' },
@@ -64,6 +66,8 @@ export default function About() {
     'Azure': { icon: <VscAzure />, color: '#0078D4' },
     'Firebase': { icon: <SiFirebase />, color: '#FFCA28' },
     'Docker': { icon: <SiDocker />, color: '#2496ED' },
+    'Terraform': { icon: <SiTerraform />, color: '#844FBA' },
+    'Claude Code': { icon: <SiClaude />, color: '#D97757' },
     'GitHub Actions': { icon: <SiGithubactions />, color: '#2088FF' },
     'CircleCI': { icon: <SiCircleci /> },
     'Redux': { icon: <SiRedux />, color: '#764ABC' },
@@ -76,8 +80,9 @@ export default function About() {
   const techGroups = [
     { label: '言語', items: ['TypeScript', 'JavaScript', 'Python', 'Go', 'Ruby'] },
     { label: 'フロントエンド', items: ['React', 'Next.js', 'Tailwind CSS', 'Redux', 'Zustand', 'TanStack Query'] },
-    { label: 'バックエンド', items: ['Rails', 'FastAPI', 'Prisma', 'PostgreSQL', 'MySQL'] },
-    { label: 'インフラ / CI', items: ['AWS', 'Azure', 'GCP', 'Firebase', 'Docker', 'GitHub Actions', 'CircleCI'] },
+    { label: 'バックエンド', items: ['FastAPI', 'Node.js', 'Rails', 'Prisma', 'PostgreSQL', 'MySQL'] },
+    { label: 'インフラ / CI', items: ['AWS', 'Azure', 'GCP', 'Terraform', 'Firebase', 'Docker', 'GitHub Actions', 'CircleCI'] },
+    { label: 'AI', items: ['LLM', 'RAG', 'Claude Code'] },
     { label: 'ツール', items: ['Git', 'VS Code'] },
   ];
 
@@ -88,7 +93,7 @@ export default function About() {
       period: '2026.07 - 現在',
       type: '正社員',
       role: 'フルスタックエンジニア',
-      description: 'アジャイル開発手法を用いた Web アプリケーションの開発。フロントエンドからバックエンド、クラウドインフラまで横断して担当。',
+      description: '製造業向けのプロダクト開発。モノレポや CI の立ち上げを進めながら、10人ほどの開発プロジェクトでテックリードを担当。フロントエンドからバックエンド、クラウドインフラまで横断して関わる。',
       tech: ['React', 'Next.js', 'TypeScript', 'AWS'],
       current: true
     },
@@ -97,7 +102,7 @@ export default function About() {
       period: '2023.04 - 2026.06',
       type: '正社員',
       role: 'フルスタックエンジニア',
-      description: '大規模ライブ配信基盤の開発。React での視聴画面実装と、AWS CDK によるサーバーレスアーキテクチャの設計・実装を担当。',
+      description: '大規模な動画・ライブ配信プラットフォームの開発。QA から入り、バックエンド、フロントエンドと順に担当。React での視聴画面実装と、AWS CDK によるサーバーレスアーキテクチャの設計・実装を担った。',
       tech: ['React', 'TypeScript', 'AWS CDK', 'Lambda', 'Firebase'],
       current: false
     },
@@ -150,6 +155,41 @@ export default function About() {
 
   const employmentTypes = ['正社員', '業務委託'] as const;
 
+  // 本人の自己紹介（社内向け）から、公開ページに合う部分だけを持ってきている（#626）
+  const values = [
+    {
+      title: '越境する',
+      description: '考え方はプロダクトエンジニアに近いです。エンジニアの仕事はコードを書くことだけではないと思っていて、「何を作るか」から一緒に考えたいタイプです。PO との合意形成や、ステークホルダーを巻き込んだ会議も積極的に行います。より良いプロダクトを作るには、できるだけ周りを巻き込むことが大事だと思っています。'
+    },
+    {
+      title: 'いいプロダクトは、いいチームから生まれる',
+      description: '一人で頑張るより、チームが気持ちよく回っている方がいいものができます。話しかけやすい空気を作ったり、みんなが迷わず開発できる環境を整えたりは積極的にやっています。そして雑談が大好きです。'
+    },
+    {
+      title: '小さく作って、素早く展開する',
+      description: '作り込んでから見せるより、途中でも早めに出して意見をもらう方が、ズレに早く気づけます。スクラムでの開発にずっと関わっていて、Registered Scrum Master の認定も取りました。'
+    },
+    {
+      title: '最初から完璧は目指さない',
+      description: 'まず動くものを出して、使われ方を見ながら直していく方が、結果的に品質は上がると思っています。最初はいい顔をされなくてもいい。課題がしっかり見えているということなので。なんとなく良さそうで進んでいくのは悪手だと考えています。新しい機能も、Beta で出してから GA にするように段階的に出すことが多いです。'
+    }
+  ];
+
+  const practices = [
+    'ルールはドキュメントに書くだけだとだんだん守られなくなるので、Lint や CI に入れて機械にチェックしてもらう',
+    'PR はなるべく小さく。UI が変わるときは before / after のスクリーンショットを貼り、レビューする側の負担を少しでも減らす',
+    '技術やモデルを選ぶときは、いくつか試して比べてから決める',
+    '同じ作業を何回もやるのが苦手なので、気づいたらスクリプトや Claude Code のスキルにしている'
+  ];
+
+  const workingStyle = [
+    '決まったことは、チャットで流れて消えないように、どこかに書いて残す',
+    '分からないことは早めに聞く。そのうえで、自分でも納得いくまで調べる',
+    'レビューでの指摘は大歓迎です'
+  ];
+
+  const certifications = ['応用情報技術者', 'Registered Scrum Master'];
+
   const strengths = [
     {
       title: 'BE/FEを横断したフルスタック開発力',
@@ -182,7 +222,27 @@ export default function About() {
     'ハッカソン準優勝（6チーム中2位）',
     'ハッカソン4位入賞（約120名中）',
     '技術ブログ運営・技術記事執筆',
-    '個人開発から業務委託案件への発展'
+    '個人開発から業務委託案件への発展',
+    '大企業向けの生成AIプロダクト（RAG・マルチエージェント）を約300人のユーザーに導入',
+    'レビュー作業の自動化で、工数を約6割削減',
+    '軽量モデルを検証して切り替え、AI のコストを1/10以下に',
+    '知り合い3人で、AI キャラクターと日記を作るアプリ「anoni」を運営'
+  ];
+
+  const personal = [
+    {
+      title: '猫と遊ぶ',
+      description: '猫を2匹飼っています。毎日遊んでいるというより、遊ばれています。'
+    },
+    {
+      title: '散歩',
+      description: '夜に5kmくらい歩くのが日課です。ただ帰りにスタバやマックに寄るので、プラマイでいうとたぶんマイナスです。'
+    }
+  ];
+
+  const wishes = [
+    'Timee などで、やったことのない仕事をやってみたい。結婚式場（感動しそう）、交差点の交通誘導、カフェ（イケメンになってカフェで働きたい。来世に期待）',
+    '海外旅行にも行きたいけれど、猫がいるのでなかなか。預けられるくらい慣れてきたら行きたい'
   ];
 
   const socialLinkClass =
@@ -215,7 +275,8 @@ export default function About() {
             Koki
           </h1>
           <p className='mt-4 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-300'>
-            バックエンドからフロントエンド、クラウドまで横断して作るフルスタックエンジニアです。
+            フロントエンドが主戦場のフルスタックエンジニアです。
+            コードを書くのと同じくらい、チームの開発がスムーズに回る仕組みを作るのが好きです。
             静岡からフルリモートで働いています。
           </p>
           <div className='mt-8 flex flex-wrap items-center gap-6'>
@@ -247,9 +308,54 @@ export default function About() {
                   正社員としてプロダクト開発に携わりながら、複数企業で業務委託エンジニアとしても活動。大規模なライブ配信基盤の開発を経て、現在はアジャイル開発企業に所属しています。LLM・RAGを活用したAIツール、Webアプリケーションの立ち上げなど、技術選定から運用まで一貫して経験しています。
                 </p>
                 <p>
-                  短期間で複数の技術スタックを習得し、フロントエンド・バックエンド・インフラを横断した開発経験を積んできました。
+                  短期間で複数の技術スタックを習得し、フロントエンド・バックエンド・インフラを横断した開発経験を積んできました。最近は LLM・RAG を使った生成AIプロダクトの開発や、Claude Code を使った開発の効率化にも取り組んでいます。
                 </p>
               </div>
+            </section>
+
+            {/* Values */}
+            <section className='mb-20'>
+              <SectionHeading>開発で大事にしていること</SectionHeading>
+              <div className='space-y-10'>
+                {values.map((value) => (
+                  <div key={value.title}>
+                    <h3 className='text-lg font-bold text-slate-900 dark:text-slate-100'>{value.title}</h3>
+                    <p className='mt-2 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'>
+                      {value.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <h3 className='mb-4 mt-12 text-xs font-bold tracking-[0.15em] text-slate-400 dark:text-slate-500'>
+                もう少し具体的にいうと
+              </h3>
+              <ul className='space-y-4'>
+                {practices.map((practice) => (
+                  <li
+                    key={practice}
+                    className='flex gap-4 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'
+                  >
+                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
+                    {practice}
+                  </li>
+                ))}
+              </ul>
+
+              <h3 className='mb-4 mt-12 text-xs font-bold tracking-[0.15em] text-slate-400 dark:text-slate-500'>
+                一緒に働くうえで
+              </h3>
+              <ul className='space-y-4'>
+                {workingStyle.map((item) => (
+                  <li
+                    key={item}
+                    className='flex gap-4 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'
+                  >
+                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
+                    {item}
+                  </li>
+                ))}
+              </ul>
             </section>
 
             {/* Strengths */}
@@ -373,6 +479,22 @@ export default function About() {
               </div>
             </section>
 
+            {/* Certifications */}
+            <section className='mb-20'>
+              <SectionHeading>資格</SectionHeading>
+              <ul className='space-y-4'>
+                {certifications.map((cert) => (
+                  <li
+                    key={cert}
+                    className='flex gap-4 text-[17px] leading-[1.9] text-slate-700 dark:text-slate-300'
+                  >
+                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
+                    {cert}
+                  </li>
+                ))}
+              </ul>
+            </section>
+
             {/* Education */}
             <section className='mb-20'>
               <SectionHeading>学歴</SectionHeading>
@@ -417,6 +539,36 @@ export default function About() {
               <p className='text-[17px] leading-[1.9] text-slate-600 dark:text-slate-300'>
                 BE/FEを横断できるフルスタックエンジニアとして技術力を磨きつつ、将来的にはテックリードやプロダクトマネージャーとして、チームを技術面からリードできる存在を目指しています。
               </p>
+            </section>
+
+            {/* Personal */}
+            <section className='mb-20'>
+              <SectionHeading>ちょっとプライベートなこと</SectionHeading>
+              <div className='space-y-8'>
+                {personal.map((item) => (
+                  <div key={item.title}>
+                    <h3 className='text-lg font-bold text-slate-900 dark:text-slate-100'>{item.title}</h3>
+                    <p className='mt-2 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'>
+                      {item.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <h3 className='mb-4 mt-12 text-xs font-bold tracking-[0.15em] text-slate-400 dark:text-slate-500'>
+                やってみたいこと
+              </h3>
+              <ul className='space-y-4'>
+                {wishes.map((wish) => (
+                  <li
+                    key={wish}
+                    className='flex gap-4 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'
+                  >
+                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
+                    {wish}
+                  </li>
+                ))}
+              </ul>
             </section>
           </div>
 
