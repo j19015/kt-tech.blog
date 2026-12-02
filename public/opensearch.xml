@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ブラウザのアドレスバーからブログ内を検索できるようにする（#631）。layout.tsx の <link rel="search"> から指す -->
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/" xmlns:moz="http://www.mozilla.org/2006/browser/search/">
+  <ShortName>kt-tech.blog</ShortName>
+  <Description>kt-tech.blog の記事を検索</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Language>ja</Language>
+  <Image width="48" height="48" type="image/x-icon">https://kt-tech.blog/favicon.ico</Image>
+  <Url type="text/html" method="get" template="https://kt-tech.blog/searches?text={searchTerms}"/>
+  <moz:SearchForm>https://kt-tech.blog/searches</moz:SearchForm>
+</OpenSearchDescription>

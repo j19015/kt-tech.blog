@@ -56,9 +56,9 @@ Notion で書いた記事を、Next.js 15 (Edge Runtime) + Cloudflare Pages で�
 - ライト/ダークモード、スケルトンローディング、画像 lightbox
 
 **配信・SEO**
-- RSS (`/feed.xml`)、サイトマップ (`sitemap.ts`)、`robots.ts`
+- RSS (`/feed.xml`)、サイトマップ (`sitemap.ts`)、`robots.ts`、アドレスバー検索用の `opensearch.xml`
 - 記事タイトル入りの OGP 画像を動的生成
-- AI 検索向けの `llms.txt`、PWA (`manifest.json`)
+- AI ツール向けの `/llms.txt`（記事一覧から自動生成）と記事の Markdown 版 (`/blogs/{slug}/md`)、PWA (`manifest.json`)
 
 ## 開発
 
@@ -237,7 +237,7 @@ migrations/        D1 のスキーマ（wrangler d1 migrations で流す）
 infra/             Terraform（D1・Turnstile）と、1Password 経由で動かす tf.sh
 docs/              構成図（architecture.html が元データ）
 .github/workflows/ デプロイと PR チェック
-public/            静的ファイル、manifest.json、llms.txt
+public/            静的ファイル、manifest.json、opensearch.xml
 .env.op            1Password の参照だけを並べたファイル（値は入っていない）
 wrangler.dev.toml  next dev 専用。ローカルの D1 を DB として生やす
 env.d.ts           CloudflareEnv（D1 バインディングなど）の型

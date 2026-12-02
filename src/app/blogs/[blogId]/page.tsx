@@ -90,9 +90,10 @@ import { calloutKindFromColor, CALLOUT_META } from '@/lib/callout';
 import { isStale } from '@/lib/articleStatus';
 import { AUTHOR_PROFILES, authorJsonLd } from '@/lib/author';
 import { relatedPosts, navigationScope } from '@/lib/related';
+import { pickPopular } from '@/lib/popular';
 import { CategoryChip, TagChip } from '@/components/Chip/Chip';
 // カレンダー・フォルダの3アイコンのために FontAwesome 一式を読み込んでいたので lucide に統一
-import { Calendar, Pencil, MessageCircle, Github, Rss } from 'lucide-react';
+import { Calendar, Pencil, MessageCircle, Github, Rss, FileText } from 'lucide-react';
 import { SiQiita, SiX } from 'react-icons/si';
 
 /** スマホでアイキャッチを取得させないための、1x1 の透明 GIF */
@@ -184,6 +185,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: {
       canonical: pageUrl,
+      // alternates はレイアウトの値と混ざらず丸ごと置き換わるので、RSS もここに書き直す。
+      // 以前は canonical だけを書いていて、記事ページからは RSS を自動検出できなかった。
+      // Markdown 版は AI ツール向け（#629）
+      types: {
+        'application/rss+xml': `${process.env.SITE_URL}/feed.xml`,
+        'text/markdown': `${pageUrl}/md`,
+      },
     },
     twitter: {
       card: 'summary_large_image' as const,
@@ -758,6 +766,16 @@ export default async function StaticDetailPage({
                   <MessageCircle className='w-3.5 h-3.5' aria-hidden='true' />
                   Xで感想を書く
                 </a>
+                {/* 記事を Claude や ChatGPT に貼って質問するとき用。HTML から本文を拾うより正確（#629） */}
+                <a
+                  href={`/blogs/${encodeURIComponent(blog.id)}/md`}
+                  target='_blank'
+                  rel='noopener'
+                  className='inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors'
+                >
+                  <FileText className='w-3.5 h-3.5' aria-hidden='true' />
+                  Markdown で開く（AI に渡す用）
+                </a>
               </div>
             </div>
             {/* 連載の続きへの導線は PostNavigation に任せる。
@@ -802,7 +820,13 @@ export default async function StaticDetailPage({
               スクロールも1本にまとめる（入れ子のスクロール領域は操作しづらい）。 */}
           <TocRail>
             <StickyTableOfContents toc={toc} />
-            <ArticleAside blog={blog} latest={navPosts.filter((p) => p.id !== blogId).slice(0, 5)} />
+            {(() => {
+              // 人気記事と最新記事で同じ記事が2回並ばないようにする（#630）
+              const popular = pickPopular(navPosts).filter((p) => p.id !== blog.id);
+              const popularIds = new Set(popular.map((p) => p.id));
+              const latest = navPosts.filter((p) => p.id !== blog.id && !popularIds.has(p.id)).slice(0, 5);
+              return <ArticleAside blog={blog} popular={popular} latest={latest} />;
+            })()}
           </TocRail>
         </div>
       </div>
