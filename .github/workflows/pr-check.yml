@@ -88,23 +88,26 @@ jobs:
           umask 077
           printf 'NOTION_API_KEY=%s\nNOTION_DATABASE_ID=%s\nSITE_URL=%s\n' "$NOTION_API_KEY" "$NOTION_DATABASE_ID" "$SITE_URL" > .dev.vars
           nohup npm run preview:serve > wrangler.log 2>&1 &
+          # プレビューは HTML を圧縮しないので、本番のエッジと同じく gzip で返すプロキシを前に置く。
+          # Lighthouse はプロキシ（8789）を測る
+          nohup node scripts/lighthouse-gzip-proxy.mjs 8789 8788 > proxy.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -sf -o /dev/null http://localhost:8788/; then break; fi
+            if curl -sf -o /dev/null http://localhost:8789/; then break; fi
             sleep 2
           done
           # 1回目は Notion を読むので遅い。測る前に一度開いてキャッシュを温める
           for path in / /blogs/page/1 /blogs/herdr-mobile-tailscale-ssh; do
-            curl -s -o /dev/null -w "WARM %{http_code} %{time_total}s $path\n" "http://localhost:8788${path}"
+            curl -s -o /dev/null -w "WARM %{http_code} %{time_total}s $path\n" "http://localhost:8789${path}"
           done
-          curl -sf -o /dev/null http://localhost:8788/ || { tail -50 wrangler.log; exit 1; }
+          curl -sf -o /dev/null http://localhost:8789/ || { tail -50 wrangler.log; tail -20 proxy.log; exit 1; }
 
       - name: Lighthouse CI
         uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
         with:
           urls: |
-            http://localhost:8788/
-            http://localhost:8788/blogs/page/1
-            http://localhost:8788/blogs/herdr-mobile-tailscale-ssh
+            http://localhost:8789/
+            http://localhost:8789/blogs/page/1
+            http://localhost:8789/blogs/herdr-mobile-tailscale-ssh
           # 1回だけだと LCP が数秒ぶれる。3回測って中央値で判定する
           runs: 3
           uploadArtifacts: true
