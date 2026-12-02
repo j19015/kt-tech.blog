@@ -24,6 +24,8 @@ import {
 } from 'react-icons/si';
 import { FaAws } from 'react-icons/fa';
 import { VscVscode, VscAzure } from 'react-icons/vsc';
+import { StickyTableOfContents } from '@/components/TableOfContents/StickyTableOfContents';
+import type { TocItem } from '@/lib/toc';
 
 // X icon component
 const XIcon = ({ className }: { className?: string }) => (
@@ -33,12 +35,37 @@ const XIcon = ({ className }: { className?: string }) => (
 );
 
 /**
+ * ページ内の節。見出し・目次・スマホ用の節リンクはすべてここから作る（#633）。
+ * 並びは画面の上から順。
+ */
+const ABOUT_SECTIONS = [
+  { id: 'intro', title: '自己紹介' },
+  { id: 'values', title: '開発で大事にしていること' },
+  { id: 'strengths', title: '強み' },
+  { id: 'experience', title: '職務経歴' },
+  { id: 'achievements', title: '実績' },
+  { id: 'stack', title: '技術スタック' },
+  { id: 'certifications', title: '資格' },
+  { id: 'education', title: '学歴' },
+  { id: 'vision', title: 'キャリアビジョン' },
+  { id: 'personal', title: 'ちょっとプライベートなこと' },
+] as const;
+
+type AboutSectionId = (typeof ABOUT_SECTIONS)[number]['id'];
+
+const ABOUT_TOC: TocItem[] = ABOUT_SECTIONS.map(({ id, title }) => ({ id, text: title, tag: 'h2' }));
+
+/**
  * 見出しと、余った幅いっぱいに伸びる細い罫線。
  * 色を足さずに章の切れ目を作れるので、ページ全体の色数を抑えられる。
+ * 目次から飛んだときのヘッダー分のずれは globals.css の scroll-padding-top が吸収する。
  */
-const SectionHeading = ({ children }: { children: React.ReactNode }) => (
-  <h2 className='mb-8 flex items-center gap-4 text-sm font-bold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400'>
-    {children}
+const SectionHeading = ({ id }: { id: AboutSectionId }) => (
+  <h2
+    id={id}
+    className='mb-8 flex items-center gap-4 text-sm font-bold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400'
+  >
+    {ABOUT_SECTIONS.find((section) => section.id === id)?.title}
     <span aria-hidden className='h-px flex-1 bg-slate-200 dark:bg-slate-700' />
   </h2>
 );
@@ -264,8 +291,9 @@ export default function About() {
 
       {/* ヘッダー・フッター・記事ページと同じ max-w-6xl。ここだけ幅が違うと左端がずれる */}
       <div className='mx-auto max-w-6xl px-4'>
-        {/* ヒーロー。情報を詰めず、名前と一行だけ置いて余白を大きく取る */}
-        <header className='py-20 sm:py-28'>
+        {/* ヒーロー。情報を詰めず、名前と一行だけ置く。
+            上の余白はパンくずがあるので控えめにし、スマホの1画面目に本文の入口まで入れる（#632） */}
+        <header className='pb-16 pt-8 sm:pb-24 sm:pt-12'>
           <img
             src='/images/meow_koki.webp'
             alt='Koki'
@@ -275,9 +303,8 @@ export default function About() {
             Koki
           </h1>
           <p className='mt-4 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-300'>
-            フロントエンドが主戦場のフルスタックエンジニアです。
-            コードを書くのと同じくらい、チームの開発がスムーズに回る仕組みを作るのが好きです。
-            静岡からフルリモートで働いています。
+            {/* JSX で改行すると文の間に半角スペースが入るので、1つの文字列にする */}
+            {'フロントエンドが主戦場のフルスタックエンジニアです。コードを書くのと同じくらい、チームの開発がスムーズに回る仕組みを作るのが好きです。静岡からフルリモートで働いています。'}
           </p>
           <div className='mt-8 flex flex-wrap items-center gap-6'>
             <Link href={AUTHOR_PROFILES.github} target='_blank' rel='noopener noreferrer' className={socialLinkClass}>
@@ -295,11 +322,27 @@ export default function About() {
           </div>
         </header>
 
+        {/* スマホ・タブレット用の節リンク。PC では右カラムの目次が同じ役割を持つ */}
+        <nav aria-label='このページの目次' className='-mt-6 mb-16 sm:-mt-10 lg:hidden'>
+          <ul className='flex flex-wrap gap-x-5 border-y border-slate-200 py-2 dark:border-slate-700'>
+            {ABOUT_SECTIONS.map(({ id, title }) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  className='inline-flex min-h-[44px] items-center text-sm text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                >
+                  {title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         <div className='lg:flex lg:items-start lg:gap-16'>
           <div className='min-w-0 flex-1'>
             {/* Introduction */}
             <section className='mb-20'>
-              <SectionHeading>自己紹介</SectionHeading>
+              <SectionHeading id='intro' />
               <div className='space-y-5 text-[17px] leading-[1.9] text-slate-700 dark:text-slate-300'>
                 <p>
                   バックエンドからキャリアをスタートし、現在はReact / Next.js / TypeScriptを中心としたフロントエンド開発から、Python / Node.jsのバックエンド、AWS / Azureのクラウド構築まで一貫して担当しています。
@@ -315,7 +358,7 @@ export default function About() {
 
             {/* Values */}
             <section className='mb-20'>
-              <SectionHeading>開発で大事にしていること</SectionHeading>
+              <SectionHeading id='values' />
               <div className='space-y-10'>
                 {values.map((value) => (
                   <div key={value.title}>
@@ -360,7 +403,7 @@ export default function About() {
 
             {/* Strengths */}
             <section className='mb-20'>
-              <SectionHeading>強み</SectionHeading>
+              <SectionHeading id='strengths' />
               <div className='space-y-10'>
                 {strengths.map((strength, index) => (
                   <div key={strength.title} className='flex gap-5'>
@@ -385,7 +428,7 @@ export default function About() {
 
             {/* Experience */}
             <section className='mb-20'>
-              <SectionHeading>職務経歴</SectionHeading>
+              <SectionHeading id='experience' />
 
               {/* 正社員と業務委託が時系列で混ざると前後して見えるので、雇用形態で分ける */}
               {employmentTypes.map((type) => (
@@ -435,9 +478,26 @@ export default function About() {
               ))}
             </section>
 
+            {/* Achievements。経歴の裏付けなので職務経歴の直後に置く（#634） */}
+            <section className='mb-20'>
+              <SectionHeading id='achievements' />
+
+              <ul className='space-y-4'>
+                {achievements.map((achievement) => (
+                  <li
+                    key={achievement}
+                    className='flex gap-4 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'
+                  >
+                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
+                    {achievement}
+                  </li>
+                ))}
+              </ul>
+            </section>
+
             {/* Tech Stack */}
             <section className='mb-20'>
-              <SectionHeading>技術スタック</SectionHeading>
+              <SectionHeading id='stack' />
 
               <div className='space-y-8'>
                 {techGroups.map((group) => (
@@ -481,7 +541,7 @@ export default function About() {
 
             {/* Certifications */}
             <section className='mb-20'>
-              <SectionHeading>資格</SectionHeading>
+              <SectionHeading id='certifications' />
               <ul className='space-y-4'>
                 {certifications.map((cert) => (
                   <li
@@ -497,7 +557,7 @@ export default function About() {
 
             {/* Education */}
             <section className='mb-20'>
-              <SectionHeading>学歴</SectionHeading>
+              <SectionHeading id='education' />
 
               <div className='space-y-8'>
                 {education.map((edu) => (
@@ -516,26 +576,9 @@ export default function About() {
               </div>
             </section>
 
-            {/* Achievements */}
-            <section className='mb-20'>
-              <SectionHeading>実績</SectionHeading>
-
-              <ul className='space-y-4'>
-                {achievements.map((achievement) => (
-                  <li
-                    key={achievement}
-                    className='flex gap-4 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'
-                  >
-                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
-                    {achievement}
-                  </li>
-                ))}
-              </ul>
-            </section>
-
             {/* Career Vision */}
             <section className='mb-20'>
-              <SectionHeading>キャリアビジョン</SectionHeading>
+              <SectionHeading id='vision' />
               <p className='text-[17px] leading-[1.9] text-slate-600 dark:text-slate-300'>
                 BE/FEを横断できるフルスタックエンジニアとして技術力を磨きつつ、将来的にはテックリードやプロダクトマネージャーとして、チームを技術面からリードできる存在を目指しています。
               </p>
@@ -543,7 +586,7 @@ export default function About() {
 
             {/* Personal */}
             <section className='mb-20'>
-              <SectionHeading>ちょっとプライベートなこと</SectionHeading>
+              <SectionHeading id='personal' />
               <div className='space-y-8'>
                 {personal.map((item) => (
                   <div key={item.title}>
@@ -572,8 +615,12 @@ export default function About() {
             </section>
           </div>
 
-          {/* 連絡先。lg 以上では追従させ、読んでいる間ずっと視界に残す */}
-          <aside className='mb-20 lg:sticky lg:top-24 lg:mb-0 lg:w-60 lg:flex-shrink-0'>
+          {/* 目次と連絡先。lg 以上では追従させ、読んでいる間ずっと視界に残す。
+              目次は記事ページと同じ部品を使い、現在地の出し方を揃える（#633） */}
+          <aside className='mb-20 lg:sticky lg:top-24 lg:mb-0 lg:max-h-[calc(100vh-7rem)] lg:w-60 lg:flex-shrink-0 lg:overflow-y-auto'>
+            <div className='mb-10 hidden lg:block'>
+              <StickyTableOfContents toc={ABOUT_TOC} />
+            </div>
             <div className='border-t border-slate-200 pt-6 dark:border-slate-700 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0'>
               <h2 className='font-serif text-xl text-slate-900 dark:text-slate-100'>お仕事のご相談</h2>
               <p className='mt-3 text-[15px] leading-relaxed text-slate-600 dark:text-slate-400'>
