@@ -435,6 +435,23 @@ export default function About() {
               ))}
             </section>
 
+            {/* Achievements。経歴の裏付けなので職務経歴の直後に置く（#634） */}
+            <section className='mb-20'>
+              <SectionHeading>実績</SectionHeading>
+
+              <ul className='space-y-4'>
+                {achievements.map((achievement) => (
+                  <li
+                    key={achievement}
+                    className='flex gap-4 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'
+                  >
+                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
+                    {achievement}
+                  </li>
+                ))}
+              </ul>
+            </section>
+
             {/* Tech Stack */}
             <section className='mb-20'>
               <SectionHeading>技術スタック</SectionHeading>
@@ -514,23 +531,6 @@ export default function About() {
                   </div>
                 ))}
               </div>
-            </section>
-
-            {/* Achievements */}
-            <section className='mb-20'>
-              <SectionHeading>実績</SectionHeading>
-
-              <ul className='space-y-4'>
-                {achievements.map((achievement) => (
-                  <li
-                    key={achievement}
-                    className='flex gap-4 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'
-                  >
-                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
-                    {achievement}
-                  </li>
-                ))}
-              </ul>
             </section>
 
             {/* Career Vision */}
