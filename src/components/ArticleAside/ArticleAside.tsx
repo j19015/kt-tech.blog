@@ -12,9 +12,21 @@ import { CategoryChip, TagChip } from '../Chip/Chip';
  *
  * 目次はスクロール追従なので、その下に置けば本文の邪魔にならない。
  */
-export const ArticleAside = ({ blog, latest }: { blog: Blog; latest: Blog[] }) => {
+export const ArticleAside = ({
+  blog,
+  latest,
+  popular = [],
+}: {
+  blog: Blog;
+  latest: Blog[];
+  /**
+   * よく読まれている記事（src/lib/popular.ts）。トップにしか出ておらず、
+   * 検索から記事ページに着いた読者は辿れなかった（#630）
+   */
+  popular?: Blog[];
+}) => {
   const hasTaxonomy = Boolean(blog.category) || Boolean(blog.tags?.length);
-  if (!hasTaxonomy && latest.length === 0) return null;
+  if (!hasTaxonomy && latest.length === 0 && popular.length === 0) return null;
 
   return (
     <div className='mt-6 space-y-6 px-4 text-sm'>
@@ -35,6 +47,32 @@ export const ArticleAside = ({ blog, latest }: { blog: Blog; latest: Blog[] }) =
               <TagChip key={tag.id} name={tag.name} href={`/tags/${encodeURIComponent(tag.id)}/page/1`} />
             ))}
           </div>
+        </section>
+      )}
+
+      {popular.length > 0 && (
+        <section>
+          <h2 className='mb-3 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400'>
+            よく読まれている記事
+          </h2>
+          <ol className='space-y-2.5'>
+            {popular.map((post, i) => (
+              <li key={post.id} className='flex gap-2.5'>
+                <span
+                  className='w-4 shrink-0 text-sm font-bold leading-snug tabular-nums text-blue-600/70 dark:text-blue-400/70'
+                  aria-hidden='true'
+                >
+                  {i + 1}
+                </span>
+                <Link
+                  href={`/blogs/${post.id}`}
+                  className='block min-w-0 text-slate-600 transition-colors hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400'
+                >
+                  <span className='line-clamp-3 leading-snug'>{post.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 

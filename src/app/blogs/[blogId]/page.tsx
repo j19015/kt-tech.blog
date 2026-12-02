@@ -90,6 +90,7 @@ import { calloutKindFromColor, CALLOUT_META } from '@/lib/callout';
 import { isStale } from '@/lib/articleStatus';
 import { AUTHOR_PROFILES, authorJsonLd } from '@/lib/author';
 import { relatedPosts, navigationScope } from '@/lib/related';
+import { pickPopular } from '@/lib/popular';
 import { CategoryChip, TagChip } from '@/components/Chip/Chip';
 // カレンダー・フォルダの3アイコンのために FontAwesome 一式を読み込んでいたので lucide に統一
 import { Calendar, Pencil, MessageCircle, Github, Rss, FileText } from 'lucide-react';
@@ -819,7 +820,13 @@ export default async function StaticDetailPage({
               スクロールも1本にまとめる（入れ子のスクロール領域は操作しづらい）。 */}
           <TocRail>
             <StickyTableOfContents toc={toc} />
-            <ArticleAside blog={blog} latest={navPosts.filter((p) => p.id !== blogId).slice(0, 5)} />
+            {(() => {
+              // 人気記事と最新記事で同じ記事が2回並ばないようにする（#630）
+              const popular = pickPopular(navPosts).filter((p) => p.id !== blog.id);
+              const popularIds = new Set(popular.map((p) => p.id));
+              const latest = navPosts.filter((p) => p.id !== blog.id && !popularIds.has(p.id)).slice(0, 5);
+              return <ArticleAside blog={blog} popular={popular} latest={latest} />;
+            })()}
           </TocRail>
         </div>
       </div>
