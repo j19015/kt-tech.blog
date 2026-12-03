@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Github, Rss } from 'lucide-react';
 import { SiQiita } from 'react-icons/si';
 import { AUTHOR_PROFILES } from '@/lib/author';
+import { SITE_TAGLINE } from '@/lib/siteCopy';
 
 const XIcon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
@@ -60,8 +61,8 @@ export const Footer = () => {
               kt-tech.blog
             </Link>
             <p className='mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400'>
-              実践的な技術記事とエンジニアリングの知見を発信。
-              React, Next.js, TypeScript, Cloudflare, AIなどのモダン技術を中心に。
+              {/* トップのヒーローの見出しと同じ（#592） */}
+              {SITE_TAGLINE}。手を動かして試したことを、手順とハマりどころまで書いています。
             </p>
           </div>
           <div className='flex items-center gap-3'>

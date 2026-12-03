@@ -1,7 +1,7 @@
 {
-  "name": "kt-tech.blog - 技術と創造性が交わる場所",
+  "name": "kt-tech.blog - Web開発と開発環境づくりの実践ログ",
   "short_name": "kt-tech",
-  "description": "実践的な技術記事とエンジニアリングの知見を発信。React, Next.js, TypeScript, Cloudflare, AIなどのモダン技術を中心に。",
+  "description": "Web開発（TypeScript・React・Next.js）、Cloudflare、AI・LLM、ターミナルや macOS の開発環境づくりなど、実際に手を動かして試したことを、手順とハマりどころまで書いています。",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",

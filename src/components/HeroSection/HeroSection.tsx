@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
+import { AUTHOR_ROLE, SITE_DESCRIPTION, SITE_TAGLINE } from '@/lib/siteCopy';
 
 /**
  * トップの冒頭。
@@ -16,14 +17,13 @@ import { ArrowRight } from 'lucide-react';
  *
  * 見出しは Koki さんが3案から選んだもの（2026-12-02）。Claude Code の記事は全体の3割ほどで、
  * Web 開発・Cloudflare・開発環境づくりの記事も多いため、特定の道具名は見出しに入れていない。
- * 文言はここにまとめて置いている。
+ * 見出しと説明文は src/lib/siteCopy.ts にまとめ、<title> や description と共有している。
  */
 const COPY = {
   eyebrow: 'TECH BLOG',
-  title: 'Web開発と開発環境づくりの実践ログ',
-  description:
-    'Web開発（TypeScript・React・Next.js）、Cloudflare、AI・LLM、ターミナルや macOS の開発環境づくりなど、実際に手を動かして試したことを、手順とハマりどころまで書いています。',
-  authorRole: 'フルスタックエンジニア',
+  title: SITE_TAGLINE,
+  description: SITE_DESCRIPTION,
+  authorRole: AUTHOR_ROLE,
 } as const;
 
 export const HeroSection = () => {

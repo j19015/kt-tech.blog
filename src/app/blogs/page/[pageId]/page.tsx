@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ pageId: s
 
   return {
     title: currentPage === 1 ? 'ブログ記事一覧' : `ブログ記事一覧 - ページ${currentPage}`,
-    description: '技術記事の一覧です。React, Next.js, TypeScript, Cloudflare, AI などのモダン技術を中心に発信しています。',
+    description: '技術記事の一覧です。Web開発、Cloudflare、AI・LLM、ターミナルや macOS の開発環境づくりなど、手を動かして試したことを書いています。',
     alternates: { canonical: `${siteUrl}/blogs/page/${currentPage}` },
     // 2ページ目以降は内容が薄いページが大量にインデックスされるのを避ける
     ...(currentPage > 1 ? { robots: { index: false, follow: true } } : {}),
