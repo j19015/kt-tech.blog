@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  repository_dispatch:
-    types: [notion-update]
+  # repository_dispatch（notion-update）は 2026-03 に足したが一度も使われなかったので外した（#643）。
+  # 書き込み権限のあるトークンなら誰でもデプロイを起動できる入口になるため、使わないなら置かない
 
 # デプロイ先は Cloudflare（API トークンは secrets）で、GitHub には何も書き込まない
 permissions:
