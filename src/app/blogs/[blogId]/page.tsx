@@ -86,7 +86,7 @@ import { ArticleChangelog } from '@/components/ArticleSummary/ArticleChangelog';
 import { findSeriesOf } from '@/lib/series';
 import { isPublic } from '@/lib/blog';
 import { calloutKindFromColor, CALLOUT_META } from '@/lib/callout';
-import { isStale } from '@/lib/articleStatus';
+import { hasUpdateAfterPublish, isStale, yearsSincePublished } from '@/lib/articleStatus';
 import { AUTHOR_PROFILES, authorJsonLd } from '@/lib/author';
 import { relatedPosts, navigationScope } from '@/lib/related';
 import { pickPopular } from '@/lib/popular';
@@ -650,7 +650,8 @@ export default async function StaticDetailPage({
                 CSSの読み込み順に依存してしまうため、ここでは指定しない。 */}
             <div className='p-4 znc'>
               {/* 技術記事は古くなるのが早い。本文に入る直前で知らせる。
-                  日付はタイトルの上にあるが、読み始めると画面外に出てしまう。 */}
+                  日付はタイトルの上にあるが、読み始めると画面外に出てしまう。
+                  判定は公開日。体裁だけ直した記事でも中身は古いままのため（#670）。 */}
               {isStale(blog) && (
                 <div className='callout callout--warning'>
                   <div className='callout__label'>
@@ -658,7 +659,20 @@ export default async function StaticDetailPage({
                     情報の鮮度について
                   </div>
                   <div className='callout__body'>
-                    この記事は最終更新から1年以上経過しています。内容が古くなっている可能性があります。
+                    この記事は公開から{yearsSincePublished(blog)}年以上たっています。
+                    {hasUpdateAfterPublish(blog) && (
+                      <>
+                        最終更新は
+                        {new Date(blog.updatedAt).toLocaleDateString('ja-JP', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                          timeZone: 'Asia/Tokyo',
+                        })}
+                        です。
+                      </>
+                    )}
+                    手順やバージョンが今と違う可能性があります。
                   </div>
                 </div>
               )}
