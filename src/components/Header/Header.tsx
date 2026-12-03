@@ -4,7 +4,8 @@ import Image from 'next/image';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { ModeToggle } from '../ModeToggle/modeToggle';
-import { Menu, X, Home, BookOpen, User, Search, Github, Library, Bookmark, FolderOpen } from 'lucide-react';
+import { Menu, X, Home, BookOpen, User, Search, Library, Bookmark, FolderOpen } from 'lucide-react';
+import { Github } from '@/components/icons/BrandIcons';
 import { SearchModal } from '../SearchModal/SearchModal';
 import { useDialog } from '@/lib/useDialog';
 

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   },
 };
 import { BreadcrumbNav } from '@/components/Breadcrumb/BreadcrumbNav';
-import { Github } from 'lucide-react';
+import { Github } from '@/components/icons/BrandIcons';
 import { safeJsonLd } from '@/lib/jsonld';
 import { AUTHOR_PROFILES, AUTHOR_URL, authorJsonLd } from '@/lib/author';
 import {

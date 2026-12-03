@@ -93,7 +93,8 @@ import { relatedPosts, navigationScope } from '@/lib/related';
 import { pickPopular } from '@/lib/popular';
 import { CategoryChip, TagChip } from '@/components/Chip/Chip';
 // カレンダー・フォルダの3アイコンのために FontAwesome 一式を読み込んでいたので lucide に統一
-import { Calendar, Pencil, MessageCircle, Github, Rss, FileText } from 'lucide-react';
+import { Calendar, Pencil, MessageCircle, Rss, FileText } from 'lucide-react';
+import { Github } from '@/components/icons/BrandIcons';
 import { SiQiita, SiX } from 'react-icons/si';
 
 /** スマホでアイキャッチを取得させないための、1x1 の透明 GIF */

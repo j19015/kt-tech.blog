@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import { Github, Rss } from 'lucide-react';
+import { Rss } from 'lucide-react';
+import { Github } from '@/components/icons/BrandIcons';
 import { BreadcrumbNav } from '@/components/Breadcrumb/BreadcrumbNav';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';

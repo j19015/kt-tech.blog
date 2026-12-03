@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Github, Rss } from 'lucide-react';
+import { Rss } from 'lucide-react';
+import { Github } from '@/components/icons/BrandIcons';
 import { SiQiita } from 'react-icons/si';
 import { AUTHOR_PROFILES } from '@/lib/author';
 import { SITE_TAGLINE } from '@/lib/siteCopy';

@@ -5,7 +5,7 @@
  * 増えて単体で確かめたくなったので切り出した。Edge Runtime で動くよう
  * DOM に依存する処理は入れないこと。
  */
-import MarkdownIt from 'markdown-it';
+import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
 import anchor from 'markdown-it-anchor';
 import footnote from 'markdown-it-footnote';
 import katex from '@vscode/markdown-it-katex';
@@ -259,7 +259,7 @@ function renderFence(rawInfo: string, str: string): string {
   return wrapCodeBlock(`<code class="${codeCls}">${rendered}</code>`, info, label);
 }
 
-export const md: MarkdownIt = new MarkdownIt({
+export const md: MarkdownItInstance = new MarkdownIt({
   html: true,
   linkify: true,
   // typographer は "..." を … に、-- を – に変換してしまう。
