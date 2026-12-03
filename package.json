@@ -48,11 +48,11 @@
     "web-vitals": "^6.2.3"
   },
   "devDependencies": {
-    "@aws-sdk/client-s3": "^3.1179.0",
+    "@aws-sdk/client-s3": "^3.1180.0",
     "@notionhq/client": "^5.32.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/gtag.js": "^0.0.20",
-    "@types/markdown-it": "^14.1.2",
+    "@types/markdown-it": "^14.2.0",
     "@types/markdown-it-footnote": "^3.0.4",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
