@@ -23,3 +23,12 @@ export const AUTHOR_ROLE = 'フルスタックエンジニア';
 
 /** 記事末の著者カードに添える、書いている分野 */
 export const AUTHOR_TOPICS = 'Web開発・Cloudflare・開発環境づくり';
+
+/**
+ * 仕事の相談を受けるフォームの URL（#592）。
+ *
+ * Koki さんが Google フォームを作ったら、ここに URL を入れる。
+ * 空のあいだは、About と /contact の窓口は X だけになる。
+ * 入れると、About の「お仕事のご相談」と /contact の先頭にフォームへのリンクが出る。
+ */
+export const CONTACT_FORM_URL: string = '';

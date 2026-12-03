@@ -1,5 +1,10 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { getList } from '../../../libs/notionCache';
+import type { Blog } from '../../../libs/notion';
+import { isPublic } from '@/lib/blog';
+import { pickPopular } from '@/lib/popular';
+import { CONTACT_FORM_URL } from '@/lib/siteCopy';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
@@ -10,6 +15,9 @@ export const metadata: Metadata = {
     canonical: `${siteUrl}/about`,
   },
 };
+
+// 冒頭の「よく読まれている記事」を Notion の記事一覧から引く。ほかのページと同じく描画時に取る
+export const dynamic = 'force-dynamic';
 import { BreadcrumbNav } from '@/components/Breadcrumb/BreadcrumbNav';
 import { Github } from '@/components/icons/BrandIcons';
 import { safeJsonLd } from '@/lib/jsonld';
@@ -39,6 +47,7 @@ const XIcon = ({ className }: { className?: string }) => (
  * 並びは画面の上から順。
  */
 const ABOUT_SECTIONS = [
+  { id: 'blog', title: 'このブログで書いていること' },
   { id: 'intro', title: '自己紹介' },
   { id: 'values', title: '開発で大事にしていること' },
   { id: 'strengths', title: '強み' },
@@ -56,6 +65,28 @@ type AboutSectionId = (typeof ABOUT_SECTIONS)[number]['id'];
 const ABOUT_TOC: TocItem[] = ABOUT_SECTIONS.map(({ id, title }) => ({ id, text: title, tag: 'h2' }));
 
 /**
+ * このブログの3本の柱（#592）。
+ *
+ * 以前の About は経歴書の形で、初めて来た人が「このブログで何が読めるか」を判断できなかった。
+ * 柱はタグの多い順（Claude Code、Cloudflare、TypeScript、ターミナルなど）と、
+ * 検索でよく読まれている記事から決めた。Koki さんの了承済み（2026-12-03）。
+ */
+const BLOG_PILLARS = [
+  {
+    title: 'Claude Code・AI エージェントでの開発',
+    description: 'Claude Code を中心に、AI エージェントに開発を任せるための設定と使い方を書いています。',
+  },
+  {
+    title: 'ターミナル・macOS・WSL の開発環境づくり',
+    description: '毎日使う開発環境を、ターミナル、macOS、WSL で整えた記録です。',
+  },
+  {
+    title: 'Cloudflare と Next.js での Web 開発',
+    description: 'このブログを Cloudflare と Next.js で作り、動かしながら試したことを書いています。',
+  },
+];
+
+/**
  * 見出しと、余った幅いっぱいに伸びる細い罫線。
  * 色を足さずに章の切れ目を作れるので、ページ全体の色数を抑えられる。
  * 目次から飛んだときのヘッダー分のずれは globals.css の scroll-padding-top が吸収する。
@@ -70,7 +101,19 @@ const SectionHeading = ({ id }: { id: AboutSectionId }) => (
   </h2>
 );
 
-export default function About() {
+/** 冒頭に出す人気記事。取れなかったときは節ごと出さず、About の残りはそのまま出す */
+const loadPopular = async (): Promise<Blog[]> => {
+  try {
+    const { contents } = await getList();
+    return pickPopular((contents ?? []).filter(isPublic)).slice(0, 3);
+  } catch {
+    return [];
+  }
+};
+
+export default async function About() {
+  const popular = await loadPopular();
+
   // color を持たないものは本文色を継承する。ブランド色が黒に近い（Next.js, CircleCI）と
   // ダークモードで背景に溶けるため、そこだけテーマ追従に逃がしている。
   const techIcons: { [key: string]: { icon: React.ReactNode; color?: string } } = {
@@ -340,6 +383,55 @@ export default function About() {
 
         <div className='lg:flex lg:items-start lg:gap-16'>
           <div className='min-w-0 flex-1'>
+            {/* このブログで書いていること（#592） */}
+            <section className='mb-20'>
+              <SectionHeading id='blog' />
+              <p className='mb-8 text-[17px] leading-[1.9] text-slate-700 dark:text-slate-300'>
+                このブログには、実際に手を動かして試したことを、手順とハマりどころまで書いています。柱は3つです。
+              </p>
+              <ol className='space-y-6'>
+                {BLOG_PILLARS.map((pillar, i) => (
+                  <li key={pillar.title} className='flex gap-4'>
+                    <span
+                      aria-hidden
+                      className='w-6 shrink-0 font-mono text-sm tabular-nums leading-[1.9] text-slate-400 dark:text-slate-500'
+                    >
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <div>
+                      <h3 className='text-lg font-bold text-slate-900 dark:text-slate-100'>{pillar.title}</h3>
+                      <p className='mt-1 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'>
+                        {pillar.description}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+
+              {popular.length > 0 && (
+                <>
+                  <h3 className='mb-4 mt-12 text-xs font-bold tracking-[0.15em] text-slate-400 dark:text-slate-500'>
+                    よく読まれている記事
+                  </h3>
+                  <ul className='space-y-3'>
+                    {popular.map((post) => (
+                      <li key={post.id}>
+                        <Link
+                          href={`/blogs/${post.id}`}
+                          className='group flex gap-4 text-[17px] leading-[1.9] text-slate-700 dark:text-slate-300'
+                        >
+                          <span aria-hidden className='mt-[0.9rem] h-px w-5 shrink-0 bg-slate-300 dark:bg-slate-600' />
+                          <span className='border-b border-transparent transition-colors group-hover:border-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-100'>
+                            {post.title}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
+
             {/* Introduction */}
             <section className='mb-20'>
               <SectionHeading id='intro' />
@@ -626,6 +718,21 @@ export default function About() {
               <p className='mt-3 text-[15px] leading-relaxed text-slate-600 dark:text-slate-400'>
                 業務委託でのご相談をお受けしています。フルリモートで対応します。
               </p>
+              {CONTACT_FORM_URL && (
+                <Link
+                  href={CONTACT_FORM_URL}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='group mt-5 flex min-h-[44px] items-center gap-2 text-[15px] font-normal text-slate-900 dark:text-slate-100'
+                >
+                  <span className='border-b border-slate-900 pb-0.5 transition-colors group-hover:border-transparent dark:border-slate-100'>
+                    フォームから相談する
+                  </span>
+                  <span aria-hidden className='transition-transform group-hover:translate-x-1'>
+                    →
+                  </span>
+                </Link>
+              )}
               <Link
                 href='https://x.com/tech_koki'
                 target='_blank'
