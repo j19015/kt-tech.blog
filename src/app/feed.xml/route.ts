@@ -1,6 +1,7 @@
 import { BOT_RETRY_WAIT_MS, getList } from '../../../libs/notionCache';
 import { isPublic } from '@/lib/blog';
 import { mediumUrl } from '@/lib/eyecatch';
+import { SITE_DESCRIPTION } from '@/lib/siteCopy';
 
 /** CDATA の中に `]]>` があると、そこで区切りが終わって XML が壊れる */
 const cdata = (text: string) => `<![CDATA[${text.replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
@@ -50,7 +51,7 @@ export async function GET() {
   <channel>
     <title>kt-tech.blog</title>
     <link>${siteUrl}</link>
-    <description>実践的な技術記事とエンジニアリングの知見を発信</description>
+    <description>${SITE_DESCRIPTION}</description>
     <language>ja</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${siteUrl}/feed.xml" rel="self" type="application/rss+xml"/>

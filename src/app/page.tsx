@@ -12,27 +12,29 @@ import { isRecentlyUpdated } from '@/lib/articleStatus';
 import { authorJsonLd } from '@/lib/author';
 import { pickPopular } from '@/lib/popular';
 import PopularPosts from '@/components/PopularPosts/PopularPosts';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from '@/lib/siteCopy';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
-const description = '実践的な技術記事とエンジニアリングの知見を発信。React, Next.js, TypeScript, Cloudflare, AIなどのモダン技術を中心に。';
+// 文言はヒーローと同じもの（#592）
+const description = SITE_DESCRIPTION;
 
 export const metadata = {
-  title: 'kt-tech.blog - 技術と創造性が交わる場所',
+  title: SITE_TITLE,
   description,
   alternates: {
     canonical: siteUrl,
   },
   openGraph: {
-    title: 'kt-tech.blog - 技術と創造性が交わる場所',
+    title: SITE_TITLE,
     description,
     locale: 'ja_JP',
     type: 'website',
     url: siteUrl,
-    siteName: 'kt-tech.blog',
+    siteName: SITE_NAME,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'kt-tech.blog - 技術と創造性が交わる場所',
+    title: SITE_TITLE,
     description,
     site: '@tech_koki',
     creator: '@tech_koki',

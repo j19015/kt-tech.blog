@@ -1,7 +1,8 @@
 import { siteOgImage } from '@/lib/siteOgImage';
+import { SITE_TITLE } from '@/lib/siteCopy';
 
 export const dynamic = 'force-dynamic';
-export const alt = 'kt-tech.blog - 技術と創造性が交わる場所';
+export const alt = SITE_TITLE;
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 

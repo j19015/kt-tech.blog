@@ -9,6 +9,7 @@ import '../../styles/noto-sans-jp.css';
 import { NOTO_SANS_JP_PRELOAD } from '@/lib/font-preload';
 import { safeJsonLd } from '@/lib/jsonld';
 import { AUTHOR_ID, AUTHOR_URL, authorJsonLd } from '@/lib/author';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from '@/lib/siteCopy';
 import { Header } from '../../src/components/Header/Header';
 import { Footer } from '../../src/components/Footer/Footer';
 import GoogleAnalytics from '@/components/GoogleAnalytics/GoogleAnalytics';
@@ -21,19 +22,20 @@ import { WebVitals } from '@/components/WebVitals/WebVitals';
 import { ScrollDepthTracker } from '@/components/Analytics/ScrollDepthTracker';
 import { OutboundLinkTracker } from '@/components/Analytics/OutboundLinkTracker';
 
-const siteName = 'kt-tech.blog';
-const description = 'フルスタックエンジニアKokiの技術ブログ。React, Next.js, TypeScript, AWSなどの最新技術情報と実践的な開発ノウハウを共有。';
+const siteName = SITE_NAME;
+// 文言はトップのヒーローと同じもの（#592）
+const description = SITE_DESCRIPTION;
 const url = 'https://kt-tech.blog';
 const author = 'Koki';
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
   title: {
-    default: `${siteName} - 技術と創造性が交わる場所`,
+    default: SITE_TITLE,
     template: `%s | ${siteName}`,
   },
   description,
-  keywords: ['技術ブログ', 'React', 'Next.js', 'TypeScript', 'AWS', 'フルスタックエンジニア', 'Web開発', 'プログラミング'],
+  keywords: ['技術ブログ', 'Web開発', 'TypeScript', 'React', 'Next.js', 'Cloudflare', 'Claude Code', 'AI', '開発環境', 'フルスタックエンジニア'],
   authors: [{ name: author, url: AUTHOR_URL }],
   creator: author,
   publisher: author,
@@ -43,7 +45,7 @@ export const metadata: Metadata = {
     telephone: false,
   },
   openGraph: {
-    title: `${siteName} - 技術と創造性が交わる場所`,
+    title: SITE_TITLE,
     description,
     url,
     siteName,
@@ -52,7 +54,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${siteName} - 技術と創造性が交わる場所`,
+    title: SITE_TITLE,
     description,
     site: '@tech_koki',
     creator: '@tech_koki',

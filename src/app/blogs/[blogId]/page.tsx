@@ -88,6 +88,7 @@ import { isPublic } from '@/lib/blog';
 import { calloutKindFromColor, CALLOUT_META } from '@/lib/callout';
 import { hasUpdateAfterPublish, isStale, yearsSincePublished } from '@/lib/articleStatus';
 import { AUTHOR_PROFILES, authorJsonLd } from '@/lib/author';
+import { AUTHOR_ROLE, AUTHOR_TOPICS } from '@/lib/siteCopy';
 import { relatedPosts, navigationScope } from '@/lib/related';
 import { pickPopular } from '@/lib/popular';
 import { CategoryChip, TagChip } from '@/components/Chip/Chip';
@@ -725,7 +726,7 @@ export default async function StaticDetailPage({
                         Koki
                       </p>
                       <p className='text-xs text-slate-500 dark:text-slate-400'>
-                        フルスタックエンジニア / React, Next.js, TypeScript
+                        {AUTHOR_ROLE} / {AUTHOR_TOPICS}
                       </p>
                     </div>
                   </Link>

@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { SITE_TAGLINE } from '@/lib/siteCopy';
 
 export const SITE_OG_SIZE = { width: 1200, height: 630 };
 
@@ -79,7 +80,7 @@ export function siteOgImage(): ImageResponse {
               display: 'flex',
             }}
           >
-            技術と創造性が交わる場所
+            {SITE_TAGLINE}
           </div>
         </div>
       </div>
