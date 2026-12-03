@@ -23,8 +23,9 @@ updates:
     # グループにまとめたので PR は通常2本まで。個別の PR が残っていても新しいまとめ PR を出せるよう余裕を持たせる（#657）
     open-pull-requests-limit: 10
     ignore:
-      # TypeScript 7 は従来のコンパイラー API を持たず、Next.js の型チェックと typescript-eslint が動かない。
-      # 両方が対応するまで 5 系にとどめる（#660）
+      # TypeScript 7 は従来のコンパイラー API を持たず、typescript-eslint が動かない。
+      # Next.js 16.4 のビルドと tsc は 7.0.2 で通るが、eslint src が止まる。
+      # typescript-eslint が対応するまで 6 系にとどめる（#660, #683）
       - dependency-name: typescript
         versions: [">= 7.0.0"]
       # eslint-config-next 16 が使う eslint-plugin-import / jsx-a11y / react が ESLint 10 にまだ対応していない（#660）
