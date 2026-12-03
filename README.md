@@ -13,7 +13,7 @@ Notion で書いた記事を、Next.js 15 を OpenNext でビルドし、Cloudfl
 
 | 流れ | 内容 |
 |---|---|
-| 配信 | 読者のリクエストはまず Worker の手前のキャッシュ（Workers Caching）に届く。鮮度は `next.config.js` の `s-maxage` で決まる。トップは 5 分、一覧と記事は 1 時間 |
+| 配信 | 読者のリクエストはまず Worker の手前のキャッシュ（Workers Caching）に届く。鮮度は `next.config.js` の `s-maxage` で決まる。トップと記事一覧は 1 時間、記事・カテゴリ・タグ・アーカイブは 1 日 |
 | 描画 | キャッシュミス時だけ、Cloudflare Workers 上の Next.js 15（OpenNext でビルド）が Notion REST API を叩いてページを組み立てる |
 | 執筆 | 記事は Notion のデータベースに書く。`Status` が `Published` のものだけ公開される |
 | 画像 | アイキャッチは Gemini で生成 → WebP に変換 → Cloudflare R2 に置いて直接配信。Notion にアップロードした本文画像は署名 URL が 1 時間で切れるので、`/api/notion-image/[blockId]` 経由で都度取り直す |
@@ -125,8 +125,10 @@ gh workflow run deploy.yml
 PR では [`pr-check.yml`](.github/workflows/pr-check.yml) が lint とビルドを確認する。
 
 > [!NOTE]
-> Notion での編集は、デプロイしなくても最大 1 時間 15 分ほどで反映される。
-> Worker の記事キャッシュ（本文 15 分）と、Workers Caching の `s-maxage`（記事 1 時間）が切れたときに読み直すため。
+> Notion での編集は、デプロイしなくても最大 1 日と 15 分ほどで反映される。
+> Worker の記事キャッシュ（本文 15 分）と、Workers Caching の `s-maxage`（記事 1 日）が切れたときに読み直すため。
+> 新しい記事がトップと記事一覧に出るまでは最大 1 時間 5 分ほど。
+> 期限を長めにしているのは、期限切れのあとの最初の読者が描画（0.1〜2.8 秒）を待つため（#686）。
 > すぐ出したいときはデプロイする。記事キャッシュのキーにはビルドごとの ID が入るので、編集直後にデプロイしても古い本文は残らない。
 
 ## 環境変数
