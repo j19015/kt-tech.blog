@@ -533,9 +533,13 @@
   background-color: #0b1220;
   color: #cbd5e1;
 }
-/* ラベルの文字が線に触れて読みにくいので、下敷きに少し余白を持たせる */
-.znc .mermaid-block__figure .edgeLabel p {
-  padding: 0 0.25em;
+/* 図の中のラベルには本文の段落の行間と下余白を効かせない。
+   mermaid はラベルの大きさを行間 1.5・余白なしで測ってから枠を決める。
+   本文の .znc p（行間 1.9、下余白 1.75em）が効くと文字が枠からはみ出て切れる。
+   同じ理由で、矢印のラベルにも左右の余白は足さない（#681）。 */
+.znc .mermaid-block__figure p {
+  margin: 0;
+  line-height: inherit;
 }
 .znc .mermaid-block.is-rendered .mermaid-block__source {
   display: none;
