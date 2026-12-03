@@ -1,24 +1,24 @@
 # kt-tech.blog
 
-Notion で書いた記事を、Next.js 15 (Edge Runtime) + Cloudflare Pages で配信している技術ブログ。
+Notion で書いた記事を、Next.js 15 を OpenNext でビルドし、Cloudflare Workers から配信している技術ブログ。
 
 **https://kt-tech.blog**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.png">
-  <img src="docs/architecture.png" alt="構成図: 読者のリクエストは Cloudflare の CDN キャッシュに届き、ミス時だけ Cloudflare Pages 上の Next.js 15 (Edge Runtime) が Notion REST API から記事を取得して描画する。「参考になった」の件数は Pages から D1 バインディング経由で Cloudflare D1 に読み書きし、押されたときは Turnstile の siteverify でトークンを検証する。アイキャッチ画像は Cloudflare R2 から配信され、Gemini で生成して R2 に置く。GitHub Actions がビルド・デプロイ・キャッシュのパージとウォームを行う。D1 と Turnstile はローカルの Terraform で管理し（state は R2）、Terraform に渡す API トークンは 1Password から op run で受け取る。アクセス解析は Google Analytics" width="100%">
+  <img src="docs/architecture.png" alt="構成図: 読者のリクエストは Worker の手前のキャッシュ（Workers Caching）に届き、ミス時だけ Cloudflare Workers 上の Next.js 15（OpenNext でビルド）が Notion REST API から記事を取得して描画する。「参考になった」の件数は Worker から D1 バインディング経由で Cloudflare D1 に読み書きし、押されたときは Turnstile の siteverify でトークンを検証する。アイキャッチ画像は Cloudflare R2 から配信され、Gemini で生成して R2 に置く。GitHub Actions がビルド・デプロイ・キャッシュのパージとウォームを行う。D1 と Turnstile はローカルの Terraform で管理し（state は R2）、Terraform に渡す API トークンは 1Password から op run で受け取る。アクセス解析は Google Analytics" width="100%">
 </picture>
 
 ## 仕組み
 
 | 流れ | 内容 |
 |---|---|
-| 配信 | 読者のリクエストはまず Cloudflare の CDN に届く。Cache Rule で `/blogs/` `/categories/` `/tags/` `/archives/` を 7 日間キャッシュしており、HIT 時の TTFB は約 0.06 秒 |
-| 描画 | キャッシュミス時だけ Cloudflare Pages の Worker (Next.js 15, Edge Runtime) が Notion REST API を叩いてページを組み立てる |
+| 配信 | 読者のリクエストはまず Worker の手前のキャッシュ（Workers Caching）に届く。鮮度は `next.config.js` の `s-maxage` で決まる。トップは 5 分、一覧と記事は 1 時間 |
+| 描画 | キャッシュミス時だけ、Cloudflare Workers 上の Next.js 15（OpenNext でビルド）が Notion REST API を叩いてページを組み立てる |
 | 執筆 | 記事は Notion のデータベースに書く。`Status` が `Published` のものだけ公開される |
 | 画像 | アイキャッチは Gemini で生成 → WebP に変換 → Cloudflare R2 に置いて直接配信。Notion にアップロードした本文画像は署名 URL が 1 時間で切れるので、`/api/notion-image/[blockId]` 経由で都度取り直す |
-| 「参考になった」 | 記事の HTML は CDN に置いたまま、件数だけをブラウザから `/api/reactions/[slug]` に取りに行く。件数は Cloudflare D1 に持ち、GET は Worker の Cache API で 60 秒キャッシュする（`/api/` は CDN の Cache Rule の対象外のため）。押したとき（POST）は Turnstile のトークンをサーバー側で検証してから加算する |
-| デプロイ | `main` への push で GitHub Actions がビルド → デプロイ → CDN 全パージ → 全記事ウォームまで行う |
+| 「参考になった」 | 記事の HTML はキャッシュに置いたまま、件数だけをブラウザから `/api/reactions/[slug]` に取りに行く。件数は Cloudflare D1 に持ち、GET は Worker の Cache API で 60 秒キャッシュする（Pages で配信していたころ、`/api/` の応答が CDN に載らなかったため。#570）。押したとき（POST）は Turnstile のトークンをサーバー側で検証してから加算する |
+| デプロイ | `main` への push で GitHub Actions がビルド → デプロイ → キャッシュの全パージ → 全記事ウォームまで行う |
 | インフラ | D1 と Turnstile のウィジェットは Terraform（`infra/`）で管理する。秘密情報はローカルでは 1Password、CI では GitHub Secrets に置く |
 
 ## 技術スタック
@@ -30,7 +30,7 @@ Notion で書いた記事を、Next.js 15 (Edge Runtime) + Cloudflare Pages で�
 | CMS | Notion REST API（`libs/notion.ts` で直接 `fetch`。SDK は使っていない） |
 | 本文レンダリング | markdown-it, highlight.js, KaTeX, Mermaid |
 | ホスティング | Cloudflare Workers（[OpenNext](https://opennext.js.org/cloudflare) の `@opennextjs/cloudflare`） |
-| CDN | Cloudflare CDN + Cache Rule（7 日 TTL） |
+| キャッシュ | Workers Caching（鮮度は `s-maxage`） |
 | 画像 | Cloudflare R2 (WebP), Gemini（アイキャッチ生成） |
 | DB | Cloudflare D1（「参考になった」の件数のみ） |
 | bot 対策 | Cloudflare Turnstile |
@@ -118,16 +118,16 @@ gh workflow run deploy.yml
 
 1. `opennextjs-cloudflare build` でビルド
 2. `opennextjs-cloudflare deploy` で Cloudflare Workers にデプロイ（実行時に使う秘密の値も GitHub Secrets から Worker の Secret に入れる）
-3. CDN キャッシュを全パージ
+3. ゾーンのキャッシュを全パージする。Worker の応答のキャッシュは、キーに Worker のバージョンが入るのでデプロイで作り直される
 4. トップ・一覧・公開中の全記事を叩いてキャッシュをウォーム
 5. 検索エンジンにサイトマップを通知
 
 PR では [`pr-check.yml`](.github/workflows/pr-check.yml) が lint とビルドを確認する。
 
 > [!NOTE]
-> CDN が 7 日キャッシュするので、Notion での編集はデプロイ（パージ → ウォーム）するまで反映されない。
-> ただし Worker 側にも記事キャッシュ（本文 15 分）があり、編集直後にデプロイすると古い本文でウォームされて CDN に載り直す。
-> 最後の編集から 15 分以上空けてからデプロイすること。
+> Notion での編集は、デプロイしなくても最大 1 時間 15 分ほどで反映される。
+> Worker の記事キャッシュ（本文 15 分）と、Workers Caching の `s-maxage`（記事 1 時間）が切れたときに読み直すため。
+> すぐ出したいときはデプロイする。記事キャッシュのキーにはビルドごとの ID が入るので、編集直後にデプロイしても古い本文は残らない。
 
 ## 環境変数
 
@@ -141,7 +141,7 @@ Terraform 用の参照は [`infra/.env.op`](infra/.env.op) に分けてある。
 渡した値が優先される。`dev` を `op run` に置き換えずに `dev:op` を足したのは、1Password を
 使わない環境（CI や別のマシン）でも今までどおり `npm run dev` で動くようにするため。
 
-アプリが使う値（Cloudflare Pages の Settings と GitHub Secrets にも同じものを設定する）:
+アプリが使う値（GitHub Secrets に設定する。deploy.yml がビルドに渡し、秘密の値は Worker の Secret に入れる）:
 
 ```env
 NOTION_API_KEY=          # Notion インテグレーションのトークン
@@ -201,11 +201,12 @@ Cloudflare のリソースのうち、D1 と Turnstile のウィジェットは 
 |---|---|
 | D1 `kt-tech-blog-reactions`、Turnstile ウィジェット | Terraform（`infra/main.tf`） |
 | D1 のテーブル | `migrations/*.sql` を wrangler で流す |
-| Pages プロジェクト（バインディング・環境変数） | ダッシュボード |
-| Cache Rule、アイキャッチ用の R2 バケットなど | ダッシュボード（未移行） |
+| Worker（バインディング・Workers Caching） | `wrangler.jsonc`（秘密の値は deploy.yml が入れる） |
+| Pages プロジェクト（切り戻し用に残している） | ダッシュボード |
+| Cache Rule、アイキャッチ用の R2 バケットなど | ダッシュボード（未移行）。Cache Rule は Worker の応答には効かない |
 
 - state は非公開の R2 バケット `kt-tech-blog-tfstate` に置く。Turnstile のシークレットが平文で入るので、公開アクセスや独自ドメインは付けない
-- Pages プロジェクトを Terraform で持たないのは、シークレットのあるプロジェクトを import できず、持つと `NOTION_API_KEY` などがすべて state に入るため（詳しくは `infra/main.tf` の冒頭）
+- 秘密の値を Terraform で持たないのは、持つと `NOTION_API_KEY` などがすべて state に入るため（詳しくは `infra/main.tf` の冒頭）
 - `infra/tf.sh` が 1Password から API トークンを受け取って Terraform を動かす。R2 の S3 互換キーも同じトークンから導出するので、別に持たない
 
 ```bash
@@ -222,7 +223,7 @@ cd infra
 |---|---|
 | 「参考になった」の連打・bot | Turnstile のトークンをサーバー側で siteverify に投げて検証する。あわせて Origin が自サイトか、記事が公開中か（Notion で確認）を見てから加算する |
 | 本文の生 HTML | CSP を入れている（今は `Report-Only`。違反が出なくなったら強制に切り替える）。`X-Frame-Options: DENY` などは強制済み |
-| 秘密情報 | ローカルは 1Password から `op run` で実行中のプロセスにだけ渡す。CI は GitHub Secrets、Pages は Secret。リポジトリには参照（`.env.op`）しか置かない |
+| 秘密情報 | ローカルは 1Password から `op run` で実行中のプロセスにだけ渡す。CI は GitHub Secrets、Worker は Secret（deploy.yml が入れる）。リポジトリには参照（`.env.op`）しか置かない |
 | 費用 | Cloudflare の Budget alerts で、請求期間内の従量課金（月額の基本料は含まない）が $10 を超えたらメールで通知する。通知だけで利用は止まらない |
 
 ## ディレクトリ構成
@@ -247,7 +248,7 @@ env.d.ts           CloudflareEnv（D1 バインディングなど）の型
 ## 開発時の制約
 
 - Notion から読むルートには `export const dynamic = 'force-dynamic'` を付ける（付けないとビルド時の内容が焼き込まれる）
-- ISR (`revalidate`) と `generateStaticParams` は使わない。鮮度は CDN の `s-maxage` で決める
+- ISR (`revalidate`) と `generateStaticParams` は使わない。鮮度は Workers Caching の `s-maxage` で決める
 - Workers 上で動くので、`fs` などファイルシステムに依存する Node.js API は使えない
 - `runtime = 'edge'` は OpenNext が対応していないので付けない
 - 外部画像のドメインは `next.config.js` の `remotePatterns` に追加する

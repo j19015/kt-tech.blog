@@ -2,7 +2,7 @@
 
 ## プロジェクト概要
 
-kt-tech.blogは、Next.js 15とTypeScriptで構築された技術ブログサイトです。**Notion API**（REST直接fetch）をヘッドレスCMSとして使用し、**Cloudflare Workers**（OpenNext）にデプロイしています。CDN Cache Ruleで全ページを高速配信。
+kt-tech.blogは、Next.js 15とTypeScriptで構築された技術ブログサイトです。**Notion API**（REST直接fetch）をヘッドレスCMSとして使用し、**Cloudflare Workers**（OpenNext）にデプロイしています。Workers Caching で配信。
 
 ## 技術スタック
 
@@ -20,7 +20,7 @@ kt-tech.blogは、Next.js 15とTypeScriptで構築された技術ブログサイ
 ### デプロイ・インフラ
 - **Cloudflare Workers** (`@opennextjs/cloudflare`。設定は `wrangler.jsonc` と `open-next.config.ts`)
 - **Cloudflare R2** — 画像ホスティング（eyecatch等）
-- **Cloudflare CDN Cache Rule** — 動的ページを7日間キャッシュ
+- **Workers Caching** — Worker の応答を `s-maxage` に従ってキャッシュ（トップ5分、一覧・記事1時間）
 - **GitHub Actions** — CI/CD（ビルド→デプロイ→キャッシュパージ→ウォーム）
 - **`dynamic = 'force-dynamic'`** — Notion から読むルートはリクエストのたびに描画する（`runtime = 'edge'` は OpenNext 非対応なので使わない）
 
@@ -50,9 +50,9 @@ kt-tech.blogは、Next.js 15とTypeScriptで構築された技術ブログサイ
 - SlugはNotionのSlugプロパティで管理
 
 ### キャッシュ戦略
-- Cloudflare CDN Cache Rule: `/blogs/`, `/categories/`, `/tags/`, `/archives/` を7日間キャッシュ
+- Workers Caching: 鮮度は `next.config.js` の `s-maxage`（トップ5分、一覧・記事1時間）。キーに Worker のバージョンが入るので、デプロイで作り直される
+- ゾーンの Cache Rule（7日）は Pages 時代のもので、Worker の応答には効かない
 - デプロイ時に全キャッシュパージ→全ページウォーム（CI/CDで自動実行）
-- CDNキャッシュHIT時: TTFB 0.06秒
 
 ## ディレクトリ構造
 
@@ -229,7 +229,7 @@ NEXT_PUBLIC_R2_BUCKET_URL=xxx    # R2パブリックURL
 - ローカルで試す: `npm run db:migrate:local` → `.env.local` に Turnstile のテスト用キー
   （サイトキー `1x00000000000000000000AA` / シークレット `1x0000000000000000000000000000000AA`、
   必ず通る公開のダミー）を入れて `npm run dev`。データは `.wrangler/` に残る
-- `npm run preview`（wrangler pages dev）には D1 を渡していないので、ボタンは出ない
+- `npm run preview`（opennextjs-cloudflare preview）は wrangler.jsonc のローカル D1 を使う。先に `npm run db:migrate:local` を流す
 - 本番の件数を見る: `cd infra && op run --env-file=.env.op -- npx wrangler d1 execute kt-tech-blog-reactions --remote --command "SELECT * FROM reactions ORDER BY count DESC"`
   （Terraform 用トークンで読める。Analytics の読み取り権限は無いので Turnstile の統計は見られない）
 
