@@ -11,8 +11,14 @@ const Sidebar = async () => {
   ]);
 
   const posts = blogData.contents.filter(isPublic);
-  const tagList = tagData.contents;
-  const categoryList = categoryData.contents.filter((c) => c.name !== 'PF');
+  // 公開記事が1本もないタグ・カテゴリは出さない。
+  // Notion のスキーマには選択肢が残るので、そのままだと記事0件のリンクが並ぶ（#598）。
+  const usedTagIds = new Set(posts.flatMap((p) => (p.tags ?? []).map((t) => t.id)));
+  const usedCategoryIds = new Set(posts.map((p) => p.category?.id).filter(Boolean));
+  const tagList = tagData.contents.filter((t) => usedTagIds.has(t.id));
+  const categoryList = categoryData.contents.filter(
+    (c) => c.name !== 'PF' && usedCategoryIds.has(c.id),
+  );
 
   // アーカイブは全記事から集計する。
   // 以前は直近10件だけを見ていたため、過去の月がアーカイブに出てこなかった。
