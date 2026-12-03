@@ -27,7 +27,7 @@ export const FloatingShareButton = ({ title, url }: { title: string; url: string
   return (
     <button
       onClick={handleShare}
-      className={`${FAB_BASE} ${FAB_SLOT.third} ${FAB_Z.share} bg-slate-700/80 text-white backdrop-blur-sm hover:bg-slate-800 dark:bg-slate-200/80 dark:text-slate-900 dark:hover:bg-slate-100 lg:hidden ${tucked ? FAB_TUCKED : ''}`}
+      className={`${FAB_BASE} ${FAB_SLOT.third} ${FAB_Z.share} bg-slate-700/80 text-white backdrop-blur-xs hover:bg-slate-800 dark:bg-slate-200/80 dark:text-slate-900 dark:hover:bg-slate-100 lg:hidden ${tucked ? FAB_TUCKED : ''}`}
       aria-label={copied ? 'URLをコピーしました' : 'この記事を共有'}
       aria-hidden={tucked}
       tabIndex={tucked ? -1 : 0}

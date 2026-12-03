@@ -2,7 +2,7 @@
  * 画面右下に重ねるボタン（FAB）の位置と重なり順。
  *
  * 3つのボタンがそれぞれ別のファイルで `bottom-6` / `bottom-20` /
- * `bottom-[8.5rem]`、z-index も 50 / 40 / 30 と好き勝手に指定していた。
+ * `bottom-34`、z-index も 50 / 40 / 30 と好き勝手に指定していた。
  * 間隔が不揃いで、重なり順も「一番下のボタンが一番手前」という
  * 意図の読めない状態だった。
  *
@@ -16,8 +16,8 @@ export const FAB_BASE =
 /** 下から順に積む。20px / 68px / 116px と 48px 間隔で等しく並ぶ */
 export const FAB_SLOT = {
   first: 'bottom-5',
-  second: 'bottom-[4.25rem]',
-  third: 'bottom-[7.25rem]',
+  second: 'bottom-17',
+  third: 'bottom-29',
 } as const;
 
 /**
@@ -38,4 +38,4 @@ export const FAB_OVERLAY_Z = 'z-40';
  * 下へ読み進めている間（useFabTucked が true の間）に付けるクラス。
  * 画面外へ滑らせて隠す。FAB_BASE の transition-all でアニメーションする（#555）
  */
-export const FAB_TUCKED = 'translate-y-[9rem] opacity-0 pointer-events-none';
+export const FAB_TUCKED = 'translate-y-36 opacity-0 pointer-events-none';

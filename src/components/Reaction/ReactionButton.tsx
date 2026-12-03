@@ -231,7 +231,7 @@ export const ReactionButton = ({ slug }: { slug: string }) => {
             BURST_ANGLES.map((angle) => (
               <span
                 key={angle}
-                className='absolute left-1/2 top-1/2 -ml-[2px] -mt-[2px] h-1 w-1 rounded-full bg-blue-400 animate-reaction-burst motion-reduce:hidden'
+                className='absolute left-1/2 top-1/2 ml-[-2px] mt-[-2px] h-1 w-1 rounded-full bg-blue-400 animate-reaction-burst motion-reduce:hidden'
                 style={{ '--angle': `${angle}deg` } as React.CSSProperties}
               />
             ))}
@@ -245,7 +245,7 @@ export const ReactionButton = ({ slug }: { slug: string }) => {
           </span>
         </span>
       </button>
-      <p className='mt-2 min-h-[1.25rem] text-xs text-slate-500 dark:text-slate-400' aria-live='polite'>
+      <p className='mt-2 min-h-5 text-xs text-slate-500 dark:text-slate-400' aria-live='polite'>
         {done && (
           <span className={pop ? 'inline-block animate-in fade-in slide-in-from-bottom-1 duration-300 motion-reduce:animate-none' : undefined}>
             ありがとうございます！

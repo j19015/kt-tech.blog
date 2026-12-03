@@ -116,7 +116,7 @@ export default async function StaticPage() {
             {/* フィーチャー（大） */}
             {latestBlogs[0] && (
               <Link href={`/blogs/${latestBlogs[0].id}`} className='group block'>
-                <div className='relative aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-[420px] rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800'>
+                <div className='relative aspect-video lg:aspect-auto lg:h-full lg:min-h-[420px] rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800'>
                   <Image
                     src={mediumUrl(latestBlogs[0].eyecatch?.url) || '/images/no_image_generated.png'}
                     alt=''
@@ -129,10 +129,10 @@ export default async function StaticPage() {
                     // PC で画面内に入るとき遅れないよう遅延読み込みにもしない
                     loading='eager'
                   />
-                  <div className='absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent' />
+                  <div className='absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-transparent' />
                   <div className='absolute bottom-0 left-0 right-0 p-5 sm:p-6 lg:p-8 overflow-hidden'>
                     {latestBlogs[0].category && (
-                      <span className='inline-block px-3 py-1 mb-3 text-sm font-normal bg-white/20 backdrop-blur-sm text-white rounded-full'>
+                      <span className='inline-block px-3 py-1 mb-3 text-sm font-normal bg-white/20 backdrop-blur-xs text-white rounded-full'>
                         {latestBlogs[0].category.name}
                       </span>
                     )}
@@ -153,7 +153,7 @@ export default async function StaticPage() {
             <div className='flex flex-col gap-4 lg:h-full'>
               {latestBlogs.slice(1, 3).map((blog) => (
                 <Link key={blog.id} href={`/blogs/${blog.id}`} className='group block flex-1'>
-                  <div className='relative h-full aspect-[16/9] lg:aspect-auto lg:min-h-0 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800'>
+                  <div className='relative h-full aspect-video lg:aspect-auto lg:min-h-0 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800'>
                     <Image
                       src={mediumUrl(blog.eyecatch?.url) || '/images/no_image_generated.png'}
                       alt=''
@@ -161,10 +161,10 @@ export default async function StaticPage() {
                       sizes='(max-width: 1024px) 100vw, 600px'
                       className='object-cover group-hover:scale-105 transition-transform duration-500'
                     />
-                    <div className='absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10' />
+                    <div className='absolute inset-0 bg-linear-to-t from-black/90 via-black/40 to-black/10' />
                     <div className='absolute bottom-0 left-0 right-0 p-5'>
                       {blog.category && (
-                        <span className='inline-block px-2.5 py-0.5 mb-2 text-xs font-normal bg-white/20 backdrop-blur-sm text-white rounded-full'>
+                        <span className='inline-block px-2.5 py-0.5 mb-2 text-xs font-normal bg-white/20 backdrop-blur-xs text-white rounded-full'>
                           {blog.category.name}
                         </span>
                       )}

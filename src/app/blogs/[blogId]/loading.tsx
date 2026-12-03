@@ -44,7 +44,7 @@ export default function Loading() {
             <Bar className='mt-4 h-7 w-28 rounded-full' />
 
             {/* アイキャッチ（実物と同じ 21:9） */}
-            <div className='mt-6 aspect-[21/9] w-full rounded-lg bg-slate-200 dark:bg-slate-700' />
+            <div className='mt-6 aspect-21/9 w-full rounded-lg bg-slate-200 dark:bg-slate-700' />
           </div>
 
           {/* 本文 */}

@@ -69,7 +69,7 @@ const SidebarClient = ({ latestArticles, randomPool, tagList, categoryList, arch
               <Link
                 key={article.id}
                 href={`/blogs/${article.id}`}
-                className='flex-shrink-0 w-[200px] lg:w-auto snap-start group'
+                className='shrink-0 w-[200px] lg:w-auto snap-start group'
               >
                 <p className='text-sm text-slate-600 dark:text-slate-300 line-clamp-3 group-hover:text-slate-900 dark:group-hover:text-slate-100 transition-colors'>
                   {article.title}

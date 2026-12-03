@@ -25,7 +25,7 @@ export const ScrollToTop = () => {
   return (
     <button
       onClick={scrollToTop}
-      className={`${FAB_BASE} ${FAB_SLOT.first} ${FAB_Z.scrollTop} bg-slate-900/80 text-white backdrop-blur-sm hover:scale-110 hover:bg-slate-900 dark:bg-slate-100/80 dark:text-slate-900 dark:hover:bg-slate-100 ${
+      className={`${FAB_BASE} ${FAB_SLOT.first} ${FAB_Z.scrollTop} bg-slate-900/80 text-white backdrop-blur-xs hover:scale-110 hover:bg-slate-900 dark:bg-slate-100/80 dark:text-slate-900 dark:hover:bg-slate-100 ${
         isVisible ? 'opacity-100 translate-y-0' : tucked ? FAB_TUCKED : 'opacity-0 translate-y-4 pointer-events-none'
       }`}
       aria-label='トップへ戻る'

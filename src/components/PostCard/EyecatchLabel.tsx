@@ -51,9 +51,9 @@ export const EyecatchLabel = ({ label, size = 'sm' }: Props) => {
     // 同じ語は横のタグ一覧にもあるので、読み上げでは重複させない
     <div aria-hidden='true' className='pointer-events-none absolute inset-x-0 bottom-0'>
       {/* 明るいアイキャッチでも白文字が読めるよう、文字の下は 75% まで暗くする */}
-      <div className='absolute inset-0 bg-gradient-to-t from-black/75 via-black/50 to-transparent' />
+      <div className='absolute inset-0 bg-linear-to-t from-black/75 via-black/50 to-transparent' />
       <p
-        className={`relative font-bold leading-tight text-white line-clamp-2 break-words ${
+        className={`relative font-bold leading-tight text-white line-clamp-2 wrap-break-word ${
           size === 'sm' ? 'px-1.5 pb-1.5 pt-5 text-[11px] sm:text-xs' : 'px-3 pb-2.5 pt-8 text-sm'
         }`}
       >

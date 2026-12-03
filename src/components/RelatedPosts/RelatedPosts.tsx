@@ -46,7 +46,7 @@ export const RelatedPosts = ({ posts, currentPostId }: RelatedPostsProps) => {
           <article key={post.id} className='group'>
             <Link href={`/blogs/${post.id}`} className='block'>
               {/* Thumbnail */}
-              <div className='relative aspect-[16/9] mb-3 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800'>
+              <div className='relative aspect-video mb-3 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800'>
                 <Image
                   src={mediumUrl(post.eyecatch?.url) || '/images/no_image_generated.png'}
                   alt=''

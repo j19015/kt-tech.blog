@@ -49,7 +49,7 @@ export const TocRail = ({ children }: { children: React.ReactNode }) => {
       ref={railRef}
       data-toc-rail
       onScroll={update}
-      className='scrollbar-slim sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain rounded-lg bg-white/50 p-4 backdrop-blur-sm dark:bg-slate-900/50'
+      className='scrollbar-slim sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain rounded-lg bg-white/50 p-4 backdrop-blur-xs dark:bg-slate-900/50'
       style={{ maskImage: mask, WebkitMaskImage: mask }}
     >
       {children}
