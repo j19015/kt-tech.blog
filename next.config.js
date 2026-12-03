@@ -155,8 +155,12 @@ const nextConfig = {
             key: 'Content-Security-Policy-Report-Only',
             value: [
               "default-src 'self'",
-              // Next.js のインラインスクリプトと GA / AdSense、「参考になった」の Turnstile
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.google.com https://challenges.cloudflare.com",
+              // Next.js のインラインスクリプトと GA、「参考になった」の Turnstile。
+              // 外のスクリプトは GA（googletagmanager）と Turnstile しか読み込んでいない。
+              // AdSense はコードに入っていないので googlesyndication と *.google.com を外し、
+              // 本番ビルドでは使わない 'unsafe-eval' も外した（#573）。
+              // まだ Report-Only なので、漏れがあっても読み込みは止まらず違反の報告が届く
+              "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://challenges.cloudflare.com",
               // Tailwind とコンポーネントのインラインスタイル
               "style-src 'self' 'unsafe-inline'",
               "font-src 'self' data:",
