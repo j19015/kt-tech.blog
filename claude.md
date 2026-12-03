@@ -20,7 +20,7 @@ kt-tech.blogは、Next.js 15とTypeScriptで構築された技術ブログサイ
 ### デプロイ・インフラ
 - **Cloudflare Workers** (`@opennextjs/cloudflare`。設定は `wrangler.jsonc` と `open-next.config.ts`)
 - **Cloudflare R2** — 画像ホスティング（eyecatch等）
-- **Workers Caching** — Worker の応答を `s-maxage` に従ってキャッシュ（トップ5分、一覧・記事1時間）
+- **Workers Caching** — Worker の応答を `s-maxage` に従ってキャッシュ（トップ・記事一覧1時間、記事・カテゴリ・タグ・アーカイブ1日）
 - **GitHub Actions** — CI/CD（ビルド→デプロイ→キャッシュパージ→ウォーム）
 - **`dynamic = 'force-dynamic'`** — Notion から読むルートはリクエストのたびに描画する（`runtime = 'edge'` は OpenNext 非対応なので使わない）
 
@@ -50,7 +50,7 @@ kt-tech.blogは、Next.js 15とTypeScriptで構築された技術ブログサイ
 - SlugはNotionのSlugプロパティで管理
 
 ### キャッシュ戦略
-- Workers Caching: 鮮度は `next.config.js` の `s-maxage`（トップ5分、一覧・記事1時間）。キーに Worker のバージョンが入るので、デプロイで作り直される
+- Workers Caching: 鮮度は `next.config.js` の `s-maxage`（トップ・記事一覧1時間、記事・カテゴリ・タグ・アーカイブ1日）。キーに Worker のバージョンが入るので、デプロイで作り直される。期限切れは stale を返さず、描画が終わるまで待たせる（EXPIRED、#686）
 - ゾーンの Cache Rule（7日）は Pages 時代のもので、Worker の応答には効かない
 - デプロイ時に全キャッシュパージ→全ページウォーム（CI/CDで自動実行）
 

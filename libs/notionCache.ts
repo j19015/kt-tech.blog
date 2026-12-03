@@ -57,7 +57,7 @@ export { BOT_RETRY_WAIT_MS } from './notion';
 type ListResult = { contents: Blog[]; totalCount: number; offset: number; limit: number };
 type NameList<T> = { contents: T[]; totalCount: number; offset: number; limit: number };
 
-/** 記事一覧。新着の反映が遅れると一番目立つので短くする（トップの s-maxage と同じ） */
+/** 記事一覧。新着の反映が遅れると一番目立つので短くする */
 const LIST_FRESH_MS = 5 * 60 * 1000;
 /** タグ・カテゴリの選択肢。記事より遥かに変わらない */
 const SCHEMA_FRESH_MS = 30 * 60 * 1000;

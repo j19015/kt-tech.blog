@@ -94,17 +94,31 @@ const nextConfig = {
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
         ],
       },
+      // ページの HTML は Worker の手前のキャッシュ（Workers Caching）が s-maxage の間だけ持つ。
+      // ページはリクエストのたびに描画する（dynamic = 'force-dynamic'）。
+      //
+      // 期限は長めにする（#686）。Workers Caching は stale-while-revalidate を使わず、
+      // 期限が切れた次のリクエストで Worker が描画し終わるまで読者を待たせる（cf-cache-status: EXPIRED）。
+      // その描画は 0.1〜2.8 秒かかった（Pages のときは 0.06〜0.2 秒）。
+      // 訪問が1日数十件なので、期限が5分〜1時間だとほとんどの訪問がこの待ちに当たる。
+      // キャッシュのキーに Worker のバージョンが入るので、デプロイすれば期限に関係なく新しくなる。
       {
-        // トップページは新着記事の鮮度を優先して s-maxage を短くする。
-        // ページはリクエストのたびに描画し（dynamic = 'force-dynamic'）、このヘッダで
-        // 「5分ごとに裏で作り直す」ISR相当の挙動にしている。
+        // トップと記事一覧は新着の反映を優先して1時間にする
         source: '/',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400, max-age=0' },
+          { key: 'Cache-Control', value: 'public, s-maxage=3600, stale-while-revalidate=86400, max-age=0' },
         ],
       },
       {
+        // 記事ページ。Notion で本文を直したときは、デプロイすればすぐ出る
         source: '/blogs/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, s-maxage=86400, stale-while-revalidate=86400, max-age=0' },
+        ],
+      },
+      {
+        // 上の /blogs/:path* にも当たるが、後に書いたほうの値が使われる
+        source: '/blogs/page/:path*',
         headers: [
           { key: 'Cache-Control', value: 'public, s-maxage=3600, stale-while-revalidate=86400, max-age=0' },
         ],
@@ -112,19 +126,19 @@ const nextConfig = {
       {
         source: '/categories/:path*',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=3600, stale-while-revalidate=86400, max-age=0' },
+          { key: 'Cache-Control', value: 'public, s-maxage=86400, stale-while-revalidate=86400, max-age=0' },
         ],
       },
       {
         source: '/tags/:path*',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=3600, stale-while-revalidate=86400, max-age=0' },
+          { key: 'Cache-Control', value: 'public, s-maxage=86400, stale-while-revalidate=86400, max-age=0' },
         ],
       },
       {
         source: '/archives/:path*',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=3600, stale-while-revalidate=86400, max-age=0' },
+          { key: 'Cache-Control', value: 'public, s-maxage=86400, stale-while-revalidate=86400, max-age=0' },
         ],
       },
       {

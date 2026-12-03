@@ -20,6 +20,7 @@
   // Worker の応答を Worker の手前でキャッシュする（Workers Caching）。
   // Pages ではゾーンの Cache Rule（7日）が効いていたが、Worker の応答にはゾーンの
   // Cache Rule が効かない。鮮度は next.config.js の Cache-Control（s-maxage）で決まる。
+  // 期限が切れると stale を返さず、Worker の描画を待ってから返す（EXPIRED。#686）。
   // キャッシュのキーに Worker のバージョンが入るので、デプロイのたびに作り直される
   "cache": {
     "enabled": true
