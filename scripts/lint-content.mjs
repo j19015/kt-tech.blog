@@ -38,6 +38,77 @@ async function fetchArticles() {
   return allPages;
 }
 
+async function notionGet(path) {
+  const res = await fetch(`https://api.notion.com/v1/${path}`, {
+    headers: {
+      'Authorization': `Bearer ${NOTION_API_KEY}`,
+      'Notion-Version': '2022-06-28',
+    },
+  });
+  return res.json();
+}
+
+/** ブロックを子孫まで辿り、rich_text に付いたリンク（テキストと URL）を集める */
+async function collectBodyLinks(blockId, links = []) {
+  let cursor;
+  do {
+    const query = `page_size=100${cursor ? `&start_cursor=${cursor}` : ''}`;
+    const data = await notionGet(`blocks/${blockId}/children?${query}`);
+    for (const block of data.results || []) {
+      const value = block[block.type] || {};
+      const richTexts = [...(value.rich_text || []), ...(value.caption || [])];
+      if (block.type === 'table_row') {
+        for (const cell of value.cells || []) richTexts.push(...cell);
+      }
+      for (const rt of richTexts) {
+        if (rt.href) links.push({ text: rt.plain_text, url: rt.href });
+      }
+      if (block.has_children && block.type !== 'child_page' && block.type !== 'child_database') {
+        await collectBodyLinks(block.id, links);
+      }
+    }
+    cursor = data.has_more ? data.next_cursor : null;
+  } while (cursor);
+  return links;
+}
+
+/** プロパティの rich_text に付いたリンクを集める */
+function collectPropertyLinks(props) {
+  const links = [];
+  for (const [name, prop] of Object.entries(props)) {
+    for (const rt of prop?.rich_text || []) {
+      if (rt.href) links.push({ text: rt.plain_text, url: rt.href, where: name });
+    }
+  }
+  return links;
+}
+
+// 全角の括弧・句読点など。Notion の自動リンクが後ろの文まで URL に含めたときに出る（#597）
+const FULLWIDTH_IN_URL = /[\u3000-\u303F\uFF00-\uFFEF]/;
+
+/** リンク1件を検査し、問題があれば説明を返す */
+export function checkLink({ text, url, where }) {
+  const problems = [];
+  let decoded = url;
+  try {
+    decoded = decodeURIComponent(url);
+  } catch {
+    // デコードできない URL はそのまま見る
+  }
+  if (FULLWIDTH_IN_URL.test(decoded)) {
+    problems.push('URL に全角の記号が入っている');
+  }
+  if (/^http:\/\//i.test(url)) {
+    problems.push('http:// のリンク');
+  }
+  // 「Herdr.app」のような製品名を Notion がドメインと見なしてリンクにしたもの
+  if (/^https?:\/\/[^/]*[A-Z]/.test(url)) {
+    problems.push('ホスト名に大文字がある（製品名が自動でリンクになった可能性）');
+  }
+  const label = where ? `${where}: ` : '';
+  return problems.map((p) => `Link ${p}: ${label}「${text}」 -> ${url}`);
+}
+
 async function main() {
   console.log('Checking published articles...\n');
   const articles = await fetchArticles();
@@ -79,6 +150,12 @@ async function main() {
       articleIssues.push('No slug (using page ID as URL)');
     }
 
+    // Check links in properties and body (#597)
+    const links = [...collectPropertyLinks(props), ...(await collectBodyLinks(id))];
+    for (const link of links) {
+      articleIssues.push(...checkLink(link));
+    }
+
     if (articleIssues.length > 0) {
       issues.push({ title, id, issues: articleIssues });
     }
@@ -99,4 +176,6 @@ async function main() {
   }
 }
 
-main().catch(console.error);
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch(console.error);
+}
