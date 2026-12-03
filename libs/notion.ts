@@ -255,6 +255,7 @@ async function blockToMarkdown(block: any, indent: string): Promise<string | nul
     // Notion heading_1 をそのまま # にすると h1 が複数になり、
     // 「どれが記事タイトルか」がスクリーンリーダーにも検索エンジンにも
     // 判別できなくなる。見た目は markdown.css 側を1段ずらして合わせてある。
+    // heading_1 を1つも使っていない記事は、pageToBlog で全体を1段上げる（#599）。
     //
     // 本文と同じく `escapeInlineText` を通す。markdown-it は html: true なので、
     // 見出しに書いた `<img onerror=...>` がそのままタグになってしまう。
@@ -508,6 +509,46 @@ function parseChangelog(text: string): ChangelogEntry[] {
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
+/**
+ * 本文に heading_1（= h2）が1つも無い記事の見出しを1段上げる（#599）。
+ *
+ * heading_1 を h2、heading_2 を h3 に変換しているので、heading_2 から書き始めた記事は
+ * ページの見出しが「h1（記事タイトル）→ h3」になり、h2 が抜ける。スクリーンリーダーで
+ * 見出しを順にたどると階層が1段飛ぶ。そうした記事だけ heading_2 を h2、heading_3 を h3 にする。
+ * heading_1 を使っている記事は今のまま変えない。
+ *
+ * コードブロックの中の `##` は見出しではないので、フェンスの内側の行には触れない。
+ */
+export function promoteHeadingsWithoutH2(markdown: string): string {
+  const lines = markdown.split('\n');
+  const fence = /^\s*```/;
+  let inCode = false;
+  let hasH2 = false;
+  let hasLower = false;
+  for (const line of lines) {
+    if (fence.test(line)) {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode) continue;
+    if (/^\s*## /.test(line)) hasH2 = true;
+    else if (/^\s*#{3,4} /.test(line)) hasLower = true;
+  }
+  if (hasH2 || !hasLower) return markdown;
+
+  inCode = false;
+  return lines
+    .map((line) => {
+      if (fence.test(line)) {
+        inCode = !inCode;
+        return line;
+      }
+      if (inCode) return line;
+      return line.replace(/^(\s*)#(#{2,3}) /, '$1$2 ');
+    })
+    .join('\n');
+}
+
 // NotionのページからBlog型に変換
 async function pageToBlog(page: any, fetchBody: boolean = false): Promise<Blog> {
   const props = page.properties;
@@ -546,7 +587,7 @@ async function pageToBlog(page: any, fetchBody: boolean = false): Promise<Blog> 
 
   let body = '';
   if (fetchBody) {
-    body = await blocksToMarkdown(page.id);
+    body = promoteHeadingsWithoutH2(await blocksToMarkdown(page.id));
   }
 
   const createdAt = new Date(createdDate).toISOString();
