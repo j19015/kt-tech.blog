@@ -1,5 +1,5 @@
 import { WithSidebar } from '@/components/WithSidebar/WithSidebar';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { getList, getCategoryDetail, Blog } from '../../../../../../libs/notionCache';
 import Paginate from '@/components/Pagination/Paginate';
 import Index from '@/components/Index/Index';
@@ -9,6 +9,11 @@ import { ITEMS_PER_PAGE, isIndexableList, isPublic } from '@/lib/blog';
 import { Metadata } from 'next';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
+
+// 記事をほかのカテゴリへ振り分けて、使わなくなったカテゴリ（#598）。
+// 「技術」は「実装」「設計」と重なっていたので、18本を中身に合わせて移した。
+// 外から張られたリンクや検索結果が 404 にならないよう、カテゴリ一覧へ送る。
+const RETIRED_CATEGORIES = new Set(['技術']);
 
 export async function generateMetadata({
   params,
@@ -59,6 +64,9 @@ export default async function StaticPaginationPage({
   params: Promise<{ categoryId: string; pageId: string }>;
 }) {
   const { categoryId, pageId } = await params;
+  if (RETIRED_CATEGORIES.has(decodeURIComponent(categoryId))) {
+    permanentRedirect('/categories');
+  }
   const currentPage = parseInt(pageId, 10);
   if (!Number.isInteger(currentPage) || currentPage < 1) {
     notFound();

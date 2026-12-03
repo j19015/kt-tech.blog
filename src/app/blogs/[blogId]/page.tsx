@@ -165,16 +165,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // 技術名を【】に入れており、ここを機械的に削ると検索語そのものが
   // タイトルから消える（この2本は流入の上位を占めている）。
   //
+  // カテゴリ名の一部だけを入れた【】も同じ扱いにする。「設定・環境構築」の
+  // 記事の【環境構築】は、カテゴリ名を縮めただけで検索語ではない（#598）。
+  //
   // ページ内の見出し（h1）や一覧の表示は blog.title のままなので、見た目は変わらない。
-  const categoryPrefix = blog.category?.name ? `【${blog.category.name}】` : null;
+  const prefixMatch = blog.title.match(/^【([^】]+)】/);
+  const isCategoryPrefix =
+    !!prefixMatch && !!blog.category?.name && blog.category.name.includes(prefixMatch[1]);
   //
   // Notion の SEO Title が入っていればそれを優先する。検索されている言葉
   // （「複数アカウント」「使い方」など）を、H1 を変えずに先頭へ置くため（#610）
   const metaTitle =
     blog.seoTitle ||
-    (categoryPrefix && blog.title.startsWith(categoryPrefix)
-      ? blog.title.slice(categoryPrefix.length).trim()
-      : blog.title);
+    (prefixMatch && isCategoryPrefix ? blog.title.slice(prefixMatch[0].length).trim() : blog.title);
 
   return {
     // absolute にしてサイト名のサフィックス（" | kt-tech.blog" = 15字）を付けない。
