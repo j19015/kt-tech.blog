@@ -61,7 +61,10 @@ export default async function StaticPage() {
   const latestBlogs = allBlogs.slice(0, 9);
   // よく読まれている記事（#593）。新着の上に置く
   const popular = pickPopular(allBlogs);
-  const categories = categoryData.contents.filter(c => c.name !== 'PF');
+  // 公開記事が0件のカテゴリは出さない（#598。Notion のスキーマには選択肢が残る）
+  const categories = categoryData.contents.filter(
+    (c) => c.name !== 'PF' && allBlogs.some((b) => b.category?.id === c.id),
+  );
 
   // 最近更新された記事。一覧カードの「更新」バッジと同じ判定を使う。
   // 以前はここだけ期間の上限が無く、1年前に更新した記事がずっと居座り、
