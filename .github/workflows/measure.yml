@@ -19,6 +19,7 @@ on:
     paths:
       - '.github/workflows/measure.yml'
       - 'scripts/measure-lighthouse.mjs'
+      - 'scripts/measure-ttfb.mjs'
 
 permissions:
   contents: read
@@ -63,6 +64,15 @@ jobs:
               print('前回の結果なし')
           PY
 
+      # HTML が返るまでの時間（TTFB）とキャッシュの当たり方（#686）。
+      # Lighthouse の LCP だけでは「サーバーが遅い」のか「ブラウザ側が重い」のかを分けられない。
+      # 切り戻し用に残している Pages も同じ条件で測り、Workers と比べる（Pages を消したらこの行も消す）
+      - name: Measure TTFB
+        run: |
+          node scripts/measure-ttfb.mjs --runs 5 --out ttfb-measure \
+            --origin https://kt-tech.blog \
+            --origin https://kt-tech-blog.pages.dev
+
       - name: Run Lighthouse
         # 手動実行の入力は env で渡す。run に直接埋めると、入力の文字列がシェルの一部として実行される
         env:
@@ -70,12 +80,16 @@ jobs:
         run: node scripts/measure-lighthouse.mjs --runs "$RUNS" --out lighthouse-measure --previous prev.json
 
       - name: Job summary
-        run: cat lighthouse-measure/summary.md >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          cat lighthouse-measure/summary.md >> "$GITHUB_STEP_SUMMARY"
+          cat ttfb-measure/summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lighthouse-measure
-          path: lighthouse-measure
+          path: |
+            lighthouse-measure
+            ttfb-measure
           retention-days: 90
 
       - name: Comment on the measurement issue
@@ -85,6 +99,8 @@ jobs:
         run: |
           {
             cat lighthouse-measure/summary.md
+            echo
+            cat ttfb-measure/summary.md
             echo
             echo "[Actions の実行結果と最終画面のスクリーンショット](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
             echo
