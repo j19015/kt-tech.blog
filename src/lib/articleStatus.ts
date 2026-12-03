@@ -20,7 +20,7 @@ export const NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 export const UPDATE_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 /** これ未満の差は誤字修正などとみなして「更新」と呼ばない */
 export const MIN_UPDATE_GAP_MS = 24 * 60 * 60 * 1000;
-/** 最終更新からこの期間を過ぎたら、情報の古さを注意書きする */
+/** 公開からこの期間を過ぎたら、情報の古さを注意書きする */
 export const STALE_THRESHOLD_MS = 365 * 24 * 60 * 60 * 1000;
 
 export type ArticleBadge = 'new' | 'updated' | null;
@@ -39,7 +39,25 @@ export function isRecentlyUpdated(blog: Blog, now: number = Date.now()): boolean
   return updated - created > MIN_UPDATE_GAP_MS && now - updated < UPDATE_WINDOW_MS;
 }
 
-/** 最終更新から時間が経ちすぎていないか */
+/**
+ * 公開から時間が経ちすぎていないか。
+ *
+ * 以前は最終更新日で判定していた。2026-08-13 に 2023〜2024年の記事20本の
+ * 体裁（コードの言語指定・誤字）をまとめて直したため、最終更新日が全て新しくなり、
+ * どの記事にも注意書きが出なくなっていた（#670）。
+ * 体裁を直しても手順やバージョンの新しさは変わらないので、公開日で判定する。
+ */
 export function isStale(blog: Blog, now: number = Date.now()): boolean {
-  return now - new Date(blog.updatedAt || blog.createdAt).getTime() > STALE_THRESHOLD_MS;
+  return now - new Date(blog.createdAt).getTime() > STALE_THRESHOLD_MS;
+}
+
+/** 公開から何年たったか（切り捨て）。注意書きの文言に使う */
+export function yearsSincePublished(blog: Blog, now: number = Date.now()): number {
+  return Math.floor((now - new Date(blog.createdAt).getTime()) / STALE_THRESHOLD_MS);
+}
+
+/** 公開後に実質的な更新があったか。誤字修正程度の差（MIN_UPDATE_GAP_MS 未満）は数えない */
+export function hasUpdateAfterPublish(blog: Blog): boolean {
+  if (!blog.updatedAt) return false;
+  return new Date(blog.updatedAt).getTime() - new Date(blog.createdAt).getTime() > MIN_UPDATE_GAP_MS;
 }
