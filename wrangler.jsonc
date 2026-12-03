@@ -1,5 +1,5 @@
 // Cloudflare Workers の設定（#668 で Pages から Workers + OpenNext に移した）。
-// `npm run deploy`（GitHub Actions の deploy.yml）と `npm run preview`、`next dev` が読む。
+// `npm run cf:deploy`（GitHub Actions の deploy.yml）と `npm run preview`、`next dev` が読む。
 //
 // 環境変数のうち秘密の値（NOTION_API_KEY など）はここに書かない。
 // deploy.yml が GitHub の secrets から Worker の Secret に入れる。
@@ -14,8 +14,8 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  // 独自ドメイン kt-tech.blog はまだ Pages に付いている。
-  // workers.dev で動作を確かめてから、ダッシュボードで Worker に付け替える（#668）。
+  // 独自ドメイン kt-tech.blog はダッシュボードで Worker に付け替え済み（#668）。
+  // Pages のプロジェクトは切り戻し用に残しているが、配信には使っていない。
   "workers_dev": true,
   // Worker の応答を Worker の手前でキャッシュする（Workers Caching）。
   // Pages ではゾーンの Cache Rule（7日）が効いていたが、Worker の応答にはゾーンの
