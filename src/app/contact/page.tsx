@@ -1,8 +1,9 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import { Rss } from 'lucide-react';
+import { ClipboardList, Rss } from 'lucide-react';
 import { Github } from '@/components/icons/BrandIcons';
 import { BreadcrumbNav } from '@/components/Breadcrumb/BreadcrumbNav';
+import { CONTACT_FORM_URL } from '@/lib/siteCopy';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
@@ -18,7 +19,21 @@ const XIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
+// 仕事の相談のフォーム（#592）。URL が空のあいだは出さない
+const FORM_CHANNEL = CONTACT_FORM_URL
+  ? [
+      {
+        href: CONTACT_FORM_URL,
+        label: 'お仕事のご相談',
+        sub: 'フォーム',
+        note: '業務委託のご相談はこちらからお願いします。フルリモートで対応します。',
+        Icon: ClipboardList,
+      },
+    ]
+  : [];
+
 const CHANNELS = [
+  ...FORM_CHANNEL,
   {
     href: 'https://x.com/tech_koki',
     label: 'X (Twitter)',
