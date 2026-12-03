@@ -567,14 +567,14 @@ export default async function StaticDetailPage({
           DOM順を本文優先にすることで、スクリーンリーダーと検索エンジンにも本文が先に届く。
           左に目次があると本文の開始位置が右にずれ、視線の起点が補助情報になっていた。 */}
       <div className='max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6 lg:p-4'>
-        <div className='lg:col-span-2 lg:order-1 content [overflow-x:clip]'>
+        <div className='lg:col-span-2 lg:order-1 content overflow-x-clip'>
           {/* 記事本文はランドマークとして辿れるよう article にする */}
           <article>
             {/* タイトル → メタ → 本文 の順にする。
                 以前はアイキャッチとメタ情報が先で、記事を開いた瞬間に
                 何の記事か分かるまでスクロールが必要だった。 */}
             <header className='px-4'>
-              <h1 data-article-title className='title-wrap text-2xl lg:text-3xl font-bold text-foreground break-words leading-tight'>
+              <h1 data-article-title className='title-wrap text-2xl lg:text-3xl font-bold text-foreground wrap-break-word leading-tight'>
                 {blog.title}
               </h1>
 
@@ -620,7 +620,7 @@ export default async function StaticDetailPage({
                   alt=''
                   width={1200}
                   height={630}
-                  className='mt-6 hidden sm:block rounded-lg w-full aspect-[3/1] object-cover'
+                  className='mt-6 hidden sm:block rounded-lg w-full aspect-3/1 object-cover'
                   // PC ではこのアイキャッチが記事ページの LCP 要素なので、先に取りに行かせる（#591）。
                   // fetchpriority は <picture> で選ばれた source の取得にも効く
                   fetchPriority='high'

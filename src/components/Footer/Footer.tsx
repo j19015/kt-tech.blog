@@ -141,8 +141,8 @@ export const Footer = () => {
         </div>
 
         {/* 飾りのワードマーク。幅に合わせて文字の大きさを決め（cqw）、下端を少し切って沈ませる */}
-        <div aria-hidden='true' className='pointer-events-none mt-6 select-none [container-type:inline-size]'>
-          <p className='-mb-[0.06em] whitespace-nowrap bg-gradient-to-b from-slate-300 to-slate-50 bg-clip-text text-center text-[17.6cqw] font-black leading-[0.9] tracking-[-0.06em] text-transparent dark:from-slate-700 dark:to-slate-900/0'>
+        <div aria-hidden='true' className='pointer-events-none mt-6 select-none @container'>
+          <p className='mb-[-0.06em] whitespace-nowrap bg-linear-to-b from-slate-300 to-slate-50 bg-clip-text text-center text-[17.6cqw] font-black leading-[0.9] tracking-[-0.06em] text-transparent dark:from-slate-700 dark:to-slate-900/0'>
             kt-tech.blog
           </p>
         </div>

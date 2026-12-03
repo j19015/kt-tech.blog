@@ -379,7 +379,7 @@ export default function About() {
                     key={practice}
                     className='flex gap-4 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'
                   >
-                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
+                    <span aria-hidden className='mt-[0.9rem] h-px w-5 shrink-0 bg-slate-300 dark:bg-slate-600' />
                     {practice}
                   </li>
                 ))}
@@ -394,7 +394,7 @@ export default function About() {
                     key={item}
                     className='flex gap-4 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'
                   >
-                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
+                    <span aria-hidden className='mt-[0.9rem] h-px w-5 shrink-0 bg-slate-300 dark:bg-slate-600' />
                     {item}
                   </li>
                 ))}
@@ -409,7 +409,7 @@ export default function About() {
                   <div key={strength.title} className='flex gap-5'>
                     <span
                       aria-hidden
-                      className='w-8 flex-shrink-0 pt-1 font-serif text-2xl leading-none tabular-nums text-slate-300 dark:text-slate-600'
+                      className='w-8 shrink-0 pt-1 font-serif text-2xl leading-none tabular-nums text-slate-300 dark:text-slate-600'
                     >
                       {String(index + 1).padStart(2, '0')}
                     </span>
@@ -441,7 +441,7 @@ export default function About() {
                       .filter((job) => job.type === type)
                       .map((job) => (
                         <article key={job.company + job.period} className='sm:flex sm:gap-8'>
-                          <div className='mb-2 flex items-center gap-2 sm:mb-0 sm:w-36 sm:flex-shrink-0 sm:flex-col sm:items-start sm:gap-1 sm:pt-1'>
+                          <div className='mb-2 flex items-center gap-2 sm:mb-0 sm:w-36 sm:shrink-0 sm:flex-col sm:items-start sm:gap-1 sm:pt-1'>
                             <span className='font-mono text-xs tabular-nums text-slate-400 dark:text-slate-500'>
                               {job.period}
                             </span>
@@ -488,7 +488,7 @@ export default function About() {
                     key={achievement}
                     className='flex gap-4 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'
                   >
-                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
+                    <span aria-hidden className='mt-[0.9rem] h-px w-5 shrink-0 bg-slate-300 dark:bg-slate-600' />
                     {achievement}
                   </li>
                 ))}
@@ -502,7 +502,7 @@ export default function About() {
               <div className='space-y-8'>
                 {techGroups.map((group) => (
                   <div key={group.label} className='sm:flex sm:gap-8'>
-                    <h3 className='mb-3 text-xs font-bold tracking-[0.15em] text-slate-400 dark:text-slate-500 sm:mb-0 sm:w-36 sm:flex-shrink-0 sm:pt-2'>
+                    <h3 className='mb-3 text-xs font-bold tracking-[0.15em] text-slate-400 dark:text-slate-500 sm:mb-0 sm:w-36 sm:shrink-0 sm:pt-2'>
                       {group.label}
                     </h3>
                     <div className='flex flex-wrap gap-2'>
@@ -548,7 +548,7 @@ export default function About() {
                     key={cert}
                     className='flex gap-4 text-[17px] leading-[1.9] text-slate-700 dark:text-slate-300'
                   >
-                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
+                    <span aria-hidden className='mt-[0.9rem] h-px w-5 shrink-0 bg-slate-300 dark:bg-slate-600' />
                     {cert}
                   </li>
                 ))}
@@ -562,7 +562,7 @@ export default function About() {
               <div className='space-y-8'>
                 {education.map((edu) => (
                   <div key={edu.school} className='sm:flex sm:gap-8'>
-                    <span className='mb-1 block font-mono text-xs tabular-nums text-slate-400 dark:text-slate-500 sm:mb-0 sm:w-36 sm:flex-shrink-0 sm:pt-1.5'>
+                    <span className='mb-1 block font-mono text-xs tabular-nums text-slate-400 dark:text-slate-500 sm:mb-0 sm:w-36 sm:shrink-0 sm:pt-1.5'>
                       {edu.period}
                     </span>
                     <div>
@@ -607,7 +607,7 @@ export default function About() {
                     key={wish}
                     className='flex gap-4 text-[17px] leading-[1.9] text-slate-600 dark:text-slate-400'
                   >
-                    <span aria-hidden className='mt-[0.9rem] h-px w-5 flex-shrink-0 bg-slate-300 dark:bg-slate-600' />
+                    <span aria-hidden className='mt-[0.9rem] h-px w-5 shrink-0 bg-slate-300 dark:bg-slate-600' />
                     {wish}
                   </li>
                 ))}
@@ -617,7 +617,7 @@ export default function About() {
 
           {/* 目次と連絡先。lg 以上では追従させ、読んでいる間ずっと視界に残す。
               目次は記事ページと同じ部品を使い、現在地の出し方を揃える（#633） */}
-          <aside className='mb-20 lg:sticky lg:top-24 lg:mb-0 lg:max-h-[calc(100vh-7rem)] lg:w-60 lg:flex-shrink-0 lg:overflow-y-auto'>
+          <aside className='mb-20 lg:sticky lg:top-24 lg:mb-0 lg:max-h-[calc(100vh-7rem)] lg:w-60 lg:shrink-0 lg:overflow-y-auto'>
             <div className='mb-10 hidden lg:block'>
               <StickyTableOfContents toc={ABOUT_TOC} />
             </div>
