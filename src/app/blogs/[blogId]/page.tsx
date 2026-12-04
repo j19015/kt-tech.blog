@@ -86,7 +86,7 @@ import { ArticleChangelog } from '@/components/ArticleSummary/ArticleChangelog';
 import { findSeriesOf } from '@/lib/series';
 import { isPublic } from '@/lib/blog';
 import { calloutKindFromColor, CALLOUT_META } from '@/lib/callout';
-import { hasUpdateAfterPublish, isStale, yearsSincePublished } from '@/lib/articleStatus';
+import { formatJaDate, hasUpdateAfterPublish, isStale, yearsSincePublished } from '@/lib/articleStatus';
 import { AUTHOR_PROFILES, authorJsonLd } from '@/lib/author';
 import { AUTHOR_ROLE, AUTHOR_TOPICS } from '@/lib/siteCopy';
 import { relatedPosts, navigationScope } from '@/lib/related';
@@ -591,18 +591,15 @@ export default async function StaticDetailPage({
                 )}
                 <span className='inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400'>
                   <Calendar className='w-3.5 h-3.5' aria-hidden='true' />
-                  <time dateTime={blog.createdAt}>
-                    {new Date(blog.createdAt).toLocaleDateString('ja-JP', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })}
-                  </time>
+                  <time dateTime={blog.createdAt}>{formatJaDate(blog.createdAt)}</time>
                 </span>
-                {blog.updatedAt !== blog.createdAt && (
-                  <time className='text-slate-500 dark:text-slate-400' dateTime={blog.updatedAt}>
-                    最終更新 {new Date(blog.updatedAt).toLocaleDateString('ja-JP')}
-                  </time>
+                {/* 以前は文字列が違うだけで出していたため、公開と同じ日の編集でも
+                    「2026年11月10日」と「最終更新 2026/11/10」が別の書式で並んでいた。
+                    鮮度の注意書きと同じ基準（公開から1日以上あとの更新）で出し、書式もそろえる。 */}
+                {hasUpdateAfterPublish(blog) && (
+                  <span className='text-slate-500 dark:text-slate-400'>
+                    最終更新 <time dateTime={blog.updatedAt}>{formatJaDate(blog.updatedAt)}</time>
+                  </span>
                 )}
                 <span className='text-slate-500 dark:text-slate-400'>約{readingMinutes}分で読めます</span>
                 {/* 以前は単独の行にしていて、スマホで本文までの距離を1行ぶん伸ばしていた（#590） */}
@@ -668,12 +665,7 @@ export default async function StaticDetailPage({
                     {hasUpdateAfterPublish(blog) && (
                       <>
                         最終更新は
-                        {new Date(blog.updatedAt).toLocaleDateString('ja-JP', {
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric',
-                          timeZone: 'Asia/Tokyo',
-                        })}
+                        {formatJaDate(blog.updatedAt)}
                         です。
                       </>
                     )}

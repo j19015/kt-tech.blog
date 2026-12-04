@@ -61,3 +61,16 @@ export function hasUpdateAfterPublish(blog: Blog): boolean {
   if (!blog.updatedAt) return false;
   return new Date(blog.updatedAt).getTime() - new Date(blog.createdAt).getTime() > MIN_UPDATE_GAP_MS;
 }
+
+/**
+ * 記事の日付を「2026年11月10日」の形にする。
+ * Workers は UTC で動くので、タイムゾーンを指定しないと日本時間と日付がずれることがある。
+ */
+export function formatJaDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('ja-JP', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'Asia/Tokyo',
+  });
+}
