@@ -20,7 +20,8 @@ export const PostNavigation = ({ currentId, allPosts, scopeLabel }: PostNavigati
 
   return (
     <nav className='mt-12 pt-8 px-4 border-t border-slate-200 dark:border-slate-700'>
-      <div className='grid grid-cols-2 gap-4'>
+      {/* スマホでは2列にするとカードが半分の幅になり、タイトルが2行で切れる。1列に並べる */}
+      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
         {prev ? (
           <Link
             href={`/blogs/${prev.id}`}
@@ -34,7 +35,7 @@ export const PostNavigation = ({ currentId, allPosts, scopeLabel }: PostNavigati
               {prev.title}
             </p>
           </Link>
-        ) : <div />}
+        ) : <div className='hidden sm:block' />}
         {next ? (
           <Link
             href={`/blogs/${next.id}`}
@@ -48,11 +49,13 @@ export const PostNavigation = ({ currentId, allPosts, scopeLabel }: PostNavigati
               {next.title}
             </p>
           </Link>
-        ) : <div />}
+        ) : null}
       </div>
       {/* j / k のショートカットはどこにも書かれておらず、誰も気づけなかった。
-          hover のない端末（=キーボードが無いことが多い）では出さない。 */}
-      <p className='mt-4 hidden text-center text-[11px] text-slate-400 dark:text-slate-500 [@media(hover:hover)]:block'>
+          hover のない端末（=キーボードが無いことが多い）では出さない。
+          hover だけだと、ペンやマウスを模す一部のタブレットで出ることがあるので、
+          指より細かいポインタ（pointer: fine）も条件にする。 */}
+      <p className='mt-4 hidden text-center text-[11px] text-slate-400 dark:text-slate-500 [@media(hover:hover)_and_(pointer:fine)]:block'>
         キーボードの
         <kbd className='mx-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] dark:bg-slate-800'>j</kbd>
         で次の記事、
