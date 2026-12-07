@@ -134,3 +134,20 @@ jobs:
           curl -s "https://www.bing.com/ping?sitemap=https://kt-tech.blog/sitemap.xml" || true
           echo "Pinged Google and Bing"
         continue-on-error: true
+
+      # 本番が 200 を返すかを最後に確かめる（#710）。
+      # Warm CDN cache は失敗しても止めない作りなので、#706 では全ページ 500 でもデプロイが成功扱いになった（#707）。
+      # ここで失敗にして、本番が壊れたことが Actions の通知で分かるようにする。
+      # 戻すときは、原因の PR を revert して main に入れる
+      - name: Check production responds
+        run: |
+          failed=0
+          for path in / /robots.txt; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://kt-tech.blog${path}")
+            echo "CHECK ${code} ${path}"
+            [ "$code" = "200" ] || failed=1
+          done
+          if [ "$failed" = "1" ]; then
+            echo "::error::デプロイ後の本番が 200 以外を返しています。直前のデプロイを確認してください"
+            exit 1
+          fi
