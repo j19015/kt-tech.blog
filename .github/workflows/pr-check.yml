@@ -38,6 +38,36 @@ jobs:
           NEXT_PUBLIC_GA_ID: ${{ secrets.NEXT_PUBLIC_GA_ID }}
           SITE_URL: ${{ secrets.SITE_URL }}
 
+      # ビルドした Worker を起動して、主なページが 200 を返すかを確かめる（#710）。
+      # ビルドが通っても実行時に全ページ 500 になることがある（#707: next 16.5.0 と
+      # @opennextjs/cloudflare 1.20.19 の組み合わせ）。dependabot-automerge は build-check を
+      # 条件にしているので、ここで落とせば壊れた更新は自動でマージされない
+      - name: Smoke test the built Worker
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          umask 077
+          printf 'NOTION_API_KEY=%s\nNOTION_DATABASE_ID=%s\nSITE_URL=%s\n' "$NOTION_API_KEY" "$NOTION_DATABASE_ID" "$SITE_URL" > .dev.vars
+          nohup npm run preview:serve > wrangler.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -s -o /dev/null http://localhost:8788/robots.txt; then break; fi
+            sleep 2
+          done
+          failed=0
+          for path in / /blogs/page/1 /blogs/herdr-mobile-tailscale-ssh /robots.txt; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:8788${path}")
+            echo "SMOKE ${code} ${path}"
+            [ "$code" = "200" ] || failed=1
+          done
+          if [ "$failed" = "1" ]; then
+            echo "::error::ビルドした Worker が 200 以外を返しました。wrangler.log の先頭を出します"
+            grep -v "GET / 500" wrangler.log | head -80
+            exit 1
+          fi
+
       # Worker のサイズを PR ごとに出す（#668）。
       # 上限は圧縮後で Free プラン 3 MiB、Paid プラン 10 MiB。超えるとデプロイが失敗する
       - name: Worker size
