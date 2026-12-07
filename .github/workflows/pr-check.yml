@@ -99,7 +99,7 @@ jobs:
           for path in / /blogs/page/1 /blogs/herdr-mobile-tailscale-ssh; do
             curl -s -o /dev/null -w "WARM %{http_code} %{time_total}s $path\n" "http://localhost:8789${path}"
           done
-          curl -sf -o /dev/null http://localhost:8789/ || { tail -50 wrangler.log; tail -20 proxy.log; exit 1; }
+          curl -sf -o /dev/null http://localhost:8789/ || { grep -v "GET / 500" wrangler.log | grep -v "^\s*$" | head -120; tail -20 proxy.log; exit 1; }
 
       - name: Lighthouse CI
         uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
