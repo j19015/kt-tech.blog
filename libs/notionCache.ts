@@ -164,6 +164,18 @@ function cacheRequest(key: string, scope: string = BUILD_ID): Request {
  */
 const LAST_GOOD_SCOPE = 'last-good';
 
+/**
+ * 前のビルドの値を代役に使ってよい期間。
+ *
+ * 以前は STALE_MS（1日）と同じだった。記事ページは CDN に1日載るので、
+ * 前回 Notion から取れたのが1日より前、ということが普通に起きる。
+ * そのときデプロイ直後のウォームやクローラの巡回で 429 を踏むと代役が無く、
+ * 実在する記事が「記事が見つかりません」+ noindex の HTTP 200 になり、
+ * そのまま CDN に1日載っていた。Google はそれを「noindex タグによって除外」に数える。
+ * 記事の中身は日単位でしか変わらないので、少し古い本文を出すほうが良い。
+ */
+const LAST_GOOD_MS = 30 * 24 * 60 * 60 * 1000;
+
 async function edgeGet<T>(key: string, scope?: string): Promise<Envelope<T> | undefined> {
   const store = edgeCache();
   if (!store) return undefined;
@@ -189,6 +201,7 @@ let putFailureReported = false;
 async function edgePut<T>(key: string, entry: Envelope<T>, scope?: string): Promise<void> {
   const store = edgeCache();
   if (!store) return;
+  const ttlMs = scope === LAST_GOOD_SCOPE ? LAST_GOOD_MS : STALE_MS;
   try {
     await store.put(
       cacheRequest(key, scope),
@@ -199,7 +212,8 @@ async function edgePut<T>(key: string, entry: Envelope<T>, scope?: string): Prom
           // 「stale として使える上限」に合わせて長めに持たせる。
           // ここを FRESH に合わせると、期限切れで消えた瞬間に
           // 代役が無くなり、429 のときに 500 へ戻ってしまう。
-          'Cache-Control': `public, max-age=${Math.floor(STALE_MS / 1000)}`,
+          // 前のビルドの値（LAST_GOOD_SCOPE）は LAST_GOOD_MS まで持たせる。
+          'Cache-Control': `public, max-age=${Math.floor(ttlMs / 1000)}`,
         },
       })
     );
@@ -292,7 +306,7 @@ async function withCache<T>(
       }
       // このビルドでの代役が無ければ、前のビルドまでに取れた値で凌ぐ
       const lastGood = await edgeGet<T>(key, LAST_GOOD_SCOPE);
-      if (lastGood && !lastGood.notFound && Date.now() - lastGood.storedAt < STALE_MS) {
+      if (lastGood && !lastGood.notFound && Date.now() - lastGood.storedAt < LAST_GOOD_MS) {
         cooldownUntil.set(key, Date.now() + FAILURE_COOLDOWN_MS);
         memoSet(key, lastGood);
         console.warn(`[notion-cache] ${key} の取得に失敗したので前のビルドの値を返す: ${message}`);

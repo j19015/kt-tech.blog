@@ -100,10 +100,16 @@ jobs:
           sleep 5
         continue-on-error: true
 
+      # 記事ページを一度ずつ開き、CDN に載せておく。
+      # Notion が 429 などで失敗すると、実在する記事が「記事が見つかりません」+ noindex の
+      # HTTP 200 になり、そのまま CDN に1日載る。Google はそれを「noindex タグによって除外」に数える。
+      # 記事に noindex が付いていたら、少し待ってその URL だけパージし、開き直す
       - name: Warm CDN cache
         env:
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           SITE="https://kt-tech.blog"
           for path in "/" "/blogs/page/1" "/about"; do
@@ -122,10 +128,29 @@ jobs:
                 console.log(slug);
               });
             ")
+          BODY=$(mktemp)
+          has_noindex() { grep -q '<meta name="robots" content="noindex' "$BODY"; }
+          purge_url() {
+            curl -s -o /dev/null -X POST "https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_ZONE_ID}/purge_cache" \
+              -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d "{\"files\":[\"$1\"]}" || true
+          }
           for slug in $SLUGS; do
-            curl -s -o /dev/null -w "WARM %{http_code} %{time_starttransfer}s /blogs/${slug}\n" "${SITE}/blogs/${slug}" || true
+            url="${SITE}/blogs/${slug}"
+            curl -s -o "$BODY" -w "WARM %{http_code} %{time_starttransfer}s /blogs/${slug}\n" "$url" || true
+            for attempt in 1 2 3; do
+              has_noindex || break
+              echo "::warning::/blogs/${slug} に noindex が付いていた（Notion の取得失敗）。待ってから開き直す (${attempt}/3)"
+              sleep 20
+              purge_url "$url"
+              sleep 3
+              curl -s -o "$BODY" -w "REWARM %{http_code} %{time_starttransfer}s /blogs/${slug}\n" "$url" || true
+            done
+            has_noindex && echo "::error::/blogs/${slug} に noindex が付いたままです。Notion の状態を確認してください"
             sleep 1
           done
+          rm -f "$BODY"
         continue-on-error: true
 
       - name: Notify search engines
