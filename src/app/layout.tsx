@@ -131,8 +131,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type='application/ld+json'
           dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
         />
+        {/* 画像配信ホストは名前解決だけ先にしておく。
+            preconnect は画像を必ず読むトップページだけで出す（page.tsx）。
+            ここに置くと、画像を読まないページ（スマホの記事ページや About）でも接続が張られ、
+            PageSpeed に「未使用の preconnect」と指摘される（#713） */}
         <link rel='dns-prefetch' href='https://img.kt-tech.blog' />
-        <link rel='preconnect' href='https://img.kt-tech.blog' crossOrigin='anonymous' />
         <link rel='dns-prefetch' href='https://www.googletagmanager.com' />
         <link rel='dns-prefetch' href='https://www.google.com' />
         {/* JS無効時、スクロール連動で表示する要素が非表示のままにならないようにする */}

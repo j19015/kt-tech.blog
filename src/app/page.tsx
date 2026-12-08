@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { preconnect } from 'react-dom';
 import { getList, getCategoryList } from '../../libs/notionCache';
 import { Blog } from '../../libs/notion';
 import Index from '@/components/Index/Index';
@@ -59,6 +60,14 @@ export default async function StaticPage() {
 
   const allBlogs: Blog[] = contents.filter(isPublic);
   const latestBlogs = allBlogs.slice(0, 9);
+  // 新着のフィーチャー画像は loading='eager' で必ず読むので、配信ホストへ先に接続しておく。
+  // img に crossorigin を付けていないので、preconnect にも付けない。
+  // 付けると別の接続として扱われ、画像の取得に使われない（#713）
+  const featuredImage = mediumUrl(latestBlogs[0]?.eyecatch?.url);
+  if (featuredImage?.startsWith('https://')) {
+    const { origin } = new URL(featuredImage);
+    if (origin !== siteUrl) preconnect(origin);
+  }
   // よく読まれている記事（#593）。新着の上に置く
   const popular = pickPopular(allBlogs);
   // 公開記事が0件のカテゴリは出さない（#598。Notion のスキーマには選択肢が残る）
