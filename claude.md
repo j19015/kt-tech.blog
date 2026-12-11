@@ -2,15 +2,15 @@
 
 ## プロジェクト概要
 
-kt-tech.blogは、Next.js 15とTypeScriptで構築された技術ブログサイトです。**Notion API**（REST直接fetch）をヘッドレスCMSとして使用し、**Cloudflare Workers**（OpenNext）にデプロイしています。Workers Caching で配信。
+kt-tech.blogは、Next.js 16とTypeScriptで構築された技術ブログサイトです。**Notion API**（REST直接fetch）をヘッドレスCMSとして使用し、**Cloudflare Workers**（OpenNext）にデプロイしています。Workers Caching で配信。
 
 ## 技術スタック
 
 ### フロントエンド
-- **Next.js 15.1.0** (App Router)
-- **React 19.2.4**
-- **TypeScript 5.2.2**
-- **Tailwind CSS 3.3.3**
+- **Next.js 16.5** (App Router)
+- **React 19.3**
+- **TypeScript 6.0**
+- **Tailwind CSS 4.3**
 
 ### コンテンツ管理
 - **Notion REST API** — ヘッドレスCMS（`libs/notion.ts`で直接fetch、SDKは未使用）
@@ -59,7 +59,7 @@ kt-tech.blogは、Next.js 15とTypeScriptで構築された技術ブログサイ
 ```
 kt-tech.blog/
 ├── src/
-│   ├── app/                    # App Router (Next.js 15)
+│   ├── app/                    # App Router (Next.js 16)
 │   │   ├── layout.tsx         # ルートレイアウト
 │   │   ├── page.tsx           # ホームページ
 │   │   ├── blogs/

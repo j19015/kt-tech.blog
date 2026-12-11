@@ -1,12 +1,12 @@
 # kt-tech.blog
 
-Notion で書いた記事を、Next.js 15 を OpenNext でビルドし、Cloudflare Workers から配信している技術ブログ。
+Notion で書いた記事を、Next.js 16 を OpenNext でビルドし、Cloudflare Workers から配信している技術ブログ。
 
 **https://kt-tech.blog**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.png">
-  <img src="docs/architecture.png" alt="構成図: 読者のリクエストは Worker の手前のキャッシュ（Workers Caching）に届き、ミス時だけ Cloudflare Workers 上の Next.js 15（OpenNext でビルド）が Notion REST API から記事を取得して描画する。「参考になった」の件数は Worker から D1 バインディング経由で Cloudflare D1 に読み書きし、押されたときは Turnstile の siteverify でトークンを検証する。アイキャッチ画像は Cloudflare R2 から配信され、Gemini で生成して R2 に置く。GitHub Actions がビルド・デプロイ・キャッシュのパージとウォームを行う。D1 と Turnstile はローカルの Terraform で管理し（state は R2）、Terraform に渡す API トークンは 1Password から op run で受け取る。アクセス解析は Google Analytics" width="100%">
+  <img src="docs/architecture.png" alt="構成図: 読者のリクエストは Worker の手前のキャッシュ（Workers Caching）に届き、ミス時だけ Cloudflare Workers 上の Next.js 16（OpenNext でビルド）が Notion REST API から記事を取得して描画する。「参考になった」の件数は Worker から D1 バインディング経由で Cloudflare D1 に読み書きし、押されたときは Turnstile の siteverify でトークンを検証する。アイキャッチ画像は Cloudflare R2 から配信され、Gemini で生成して R2 に置く。GitHub Actions がビルド・デプロイ・キャッシュのパージとウォームを行う。D1 と Turnstile はローカルの Terraform で管理し（state は R2）、Terraform に渡す API トークンは 1Password から op run で受け取る。アクセス解析は Google Analytics" width="100%">
 </picture>
 
 ## 仕組み
@@ -14,7 +14,7 @@ Notion で書いた記事を、Next.js 15 を OpenNext でビルドし、Cloudfl
 | 流れ | 内容 |
 |---|---|
 | 配信 | 読者のリクエストはまず Worker の手前のキャッシュ（Workers Caching）に届く。鮮度は `next.config.js` の `s-maxage` で決まる。トップと記事一覧は 1 時間、記事・カテゴリ・タグ・アーカイブは 1 日 |
-| 描画 | キャッシュミス時だけ、Cloudflare Workers 上の Next.js 15（OpenNext でビルド）が Notion REST API を叩いてページを組み立てる |
+| 描画 | キャッシュミス時だけ、Cloudflare Workers 上の Next.js 16（OpenNext でビルド）が Notion REST API を叩いてページを組み立てる |
 | 執筆 | 記事は Notion のデータベースに書く。`Status` が `Published` のものだけ公開される |
 | 画像 | アイキャッチは Gemini で生成 → WebP に変換 → Cloudflare R2 に置いて直接配信。Notion にアップロードした本文画像は署名 URL が 1 時間で切れるので、`/api/notion-image/[blockId]` 経由で都度取り直す |
 | 「参考になった」 | 記事の HTML はキャッシュに置いたまま、件数だけをブラウザから `/api/reactions/[slug]` に取りに行く。件数は Cloudflare D1 に持ち、GET は Worker の Cache API で 60 秒キャッシュする（Pages で配信していたころ、`/api/` の応答が CDN に載らなかったため。#570）。押したとき（POST）は Turnstile のトークンをサーバー側で検証してから加算する |
@@ -25,8 +25,8 @@ Notion で書いた記事を、Next.js 15 を OpenNext でビルドし、Cloudfl
 
 | レイヤー | 技術 |
 |---|---|
-| フレームワーク | Next.js 15 (App Router) |
-| 言語 / UI | TypeScript, React 19, Tailwind CSS, shadcn/ui |
+| フレームワーク | Next.js 16 (App Router) |
+| 言語 / UI | TypeScript, React 19, Tailwind CSS 4, shadcn/ui |
 | CMS | Notion REST API（`libs/notion.ts` で直接 `fetch`。SDK は使っていない） |
 | 本文レンダリング | markdown-it, highlight.js, KaTeX, Mermaid |
 | ホスティング | Cloudflare Workers（[OpenNext](https://opennext.js.org/cloudflare) の `@opennextjs/cloudflare`） |
