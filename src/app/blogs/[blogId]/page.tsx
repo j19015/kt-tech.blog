@@ -74,6 +74,7 @@ import { PostNavigation } from '@/components/PostNavigation/PostNavigation';
 import { ImageLightbox } from '@/components/ImageLightbox/ImageLightbox';
 import { KeyboardNav } from '@/components/KeyboardNav/KeyboardNav';
 import { FloatingTocButton } from '@/components/TableOfContents/FloatingTocButton';
+import { InlineTableOfContents } from '@/components/TableOfContents/InlineTableOfContents';
 import { BookmarkButton } from '@/components/Bookmark/BookmarkButton';
 import { ReactionButton } from '@/components/Reaction/ReactionButton';
 import { LinkCardImageFallback } from '@/components/LinkCard/LinkCardImageFallback';
@@ -643,10 +644,10 @@ export default async function StaticDetailPage({
                 目次の前に結論と前提を置く。 */}
             <div className='mx-4'>
               <ArticleSummary blog={blog} />
+              {/* スマホの目次。右下のボタンは開いた直後に隠れているので、
+                  記事を開いた時点で目次があると分かるよう、閉じた1行だけを本文の上に出す（#720） */}
+              <InlineTableOfContents toc={toc} />
             </div>
-            {/* モバイルの目次は右下のFABに一本化した。
-                以前は本文上のアコーディオンとFABが同時に存在し、
-                同じものが2つ出ていたうえ、アコーディオンは本文の先頭を占有していた。 */}
             {/* 本文の色は markdown.css の .znc が持つ（--md-body-*）。
                 text-foreground と詳細度が同じで、どちらが勝つかが
                 CSSの読み込み順に依存してしまうため、ここでは指定しない。 */}
