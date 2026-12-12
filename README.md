@@ -130,6 +130,20 @@ PR では [`pr-check.yml`](.github/workflows/pr-check.yml) が lint とビルド
 > 新しい記事がトップと記事一覧に出るまでは最大 1 時間 5 分ほど。
 > 期限を長めにしているのは、期限切れのあとの最初の読者が描画（0.1〜2.8 秒）を待つため（#686）。
 > すぐ出したいときはデプロイする。記事キャッシュのキーにはビルドごとの ID が入るので、編集直後にデプロイしても古い本文は残らない。
+>
+> 公開前の記事の URL を開くと、そのときの 404 が Workers Caching に最大 1 日残る（#730）。
+> 公開に切り替えたあとに URL を開いて 404 だったら、デプロイすると直る。
+
+## 記事の画像
+
+記事の画像は R2（`https://img.kt-tech.blog/`）に置く。`r2-uploads/` の下に R2 と同じパスでファイルを入れて `main` にマージすると、[`upload-r2.yml`](.github/workflows/upload-r2.yml) が R2 に上げ、URL が 200 で返るかまで確かめる（#728）。
+
+```text
+r2-uploads/images/posts/<slug>/<ファイル名>.webp
+→ https://img.kt-tech.blog/images/posts/<slug>/<ファイル名>.webp
+```
+
+認証はデプロイと同じ `CLOUDFLARE_API_TOKEN` を使うので、ローカルの 1Password は要らない。
 
 ## 環境変数
 
