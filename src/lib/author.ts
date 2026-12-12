@@ -18,9 +18,12 @@ export const AUTHOR_URL = `${siteUrl}/about`;
 /** すべての JSON-LD で同じ人を指すための識別子 */
 export const AUTHOR_ID = `${AUTHOR_URL}#person`;
 
+/** X のフォロー画面（intent/follow）に渡すユーザー名 */
+export const AUTHOR_X_HANDLE = 'tech_koki';
+
 export const AUTHOR_PROFILES = {
   github: 'https://github.com/j19015',
-  x: 'https://x.com/tech_koki',
+  x: `https://x.com/${AUTHOR_X_HANDLE}`,
   qiita: 'https://qiita.com/takakou',
 } as const;
 

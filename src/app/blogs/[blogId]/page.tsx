@@ -88,7 +88,7 @@ import { findSeriesOf } from '@/lib/series';
 import { isPublic } from '@/lib/blog';
 import { calloutKindFromColor, CALLOUT_META } from '@/lib/callout';
 import { formatJaDate, hasUpdateAfterPublish, isStale, yearsSincePublished } from '@/lib/articleStatus';
-import { AUTHOR_PROFILES, authorJsonLd } from '@/lib/author';
+import { AUTHOR_PROFILES, AUTHOR_X_HANDLE, authorJsonLd } from '@/lib/author';
 import { AUTHOR_ROLE, AUTHOR_TOPICS } from '@/lib/siteCopy';
 import { relatedPosts, navigationScope } from '@/lib/related';
 import { pickPopular } from '@/lib/popular';
@@ -708,7 +708,8 @@ export default async function StaticDetailPage({
               <div className='border-t border-slate-200 dark:border-slate-700 pt-6'>
                 {/* 著者カードはどこにもリンクしておらず、行き止まりになっていた */}
                 {/* 著者カードから外へ出る導線が /about しか無かった。
-                    Zenn の記事末のように、GitHub・X・Qiita と RSS をここに並べる（#594） */}
+                    Zenn の記事末のように、GitHub・X・Qiita と RSS をここに並べる（#594）。
+                    X と RSS は下の文字のボタンに移した（#726） */}
                 <div className='flex flex-wrap items-center justify-between gap-4'>
                   <Link href='/about' className='group flex items-center gap-4'>
                     <Image
@@ -730,7 +731,6 @@ export default async function StaticDetailPage({
                   <ul className='flex items-center gap-2' aria-label='著者のほかの発信先'>
                     {[
                       { href: AUTHOR_PROFILES.github, label: 'GitHub', icon: <Github className='h-4 w-4' aria-hidden='true' /> },
-                      { href: AUTHOR_PROFILES.x, label: 'X (Twitter)', icon: <SiX className='h-3.5 w-3.5' aria-hidden='true' /> },
                       { href: AUTHOR_PROFILES.qiita, label: 'Qiita', icon: <SiQiita className='h-4 w-4' aria-hidden='true' /> },
                     ].map((profile) => (
                       <li key={profile.href}>
@@ -745,17 +745,27 @@ export default async function StaticDetailPage({
                         </a>
                       </li>
                     ))}
-                    <li>
-                      {/* feed.xml はページではないので next/link を使わない */}
-                      <a
-                        href='/feed.xml'
-                        aria-label='RSS で新着記事を購読'
-                        className='flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-slate-100'
-                      >
-                        <Rss className='h-4 w-4' aria-hidden='true' />
-                      </a>
-                    </li>
                   </ul>
+                </div>
+                {/* アイコンだけでは「フォローできる」「購読できる」と伝わらなかった。
+                    読み終えた人が次に取れる行動を文字のボタンで示す（#726） */}
+                <div className='mt-4 grid grid-cols-2 gap-2 sm:flex sm:justify-end'>
+                  <a
+                    href={`https://x.com/intent/follow?screen_name=${AUTHOR_X_HANDLE}`}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='inline-flex h-10 items-center justify-center gap-2 rounded-full bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-300'
+                  >
+                    <SiX className='h-3.5 w-3.5' aria-hidden='true' />X でフォロー
+                  </a>
+                  {/* feed.xml はページではないので next/link を使わない */}
+                  <a
+                    href='/feed.xml'
+                    className='inline-flex h-10 items-center justify-center gap-2 rounded-full border border-slate-300 px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-900 dark:border-slate-600 dark:text-slate-200 dark:hover:border-slate-500 dark:hover:text-slate-100'
+                  >
+                    <Rss className='h-4 w-4 text-orange-500' aria-hidden='true' />
+                    RSS で購読
+                  </a>
                 </div>
               </div>
               {/* フィードバック導線。以前は text-slate-400 の極小文字で埋もれていた */}
