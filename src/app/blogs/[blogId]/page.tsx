@@ -124,6 +124,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // 404 / 308 をステータスコードで返せる。本体側（loading.tsx の Suspense の中）で呼ぶと、
   // ヘッダーを送ったあとなので 200 のまま「見つかりません」や meta refresh になっていた。
   // Notion 側のエラー（429 など）は null にして、本体側で error.tsx を出す（#570）
+  // 2026-12 時点では notFound() でもステータスは 200 で返っていた（PR #732 のスモークテスト）。
+  // Worker の入口（worker/index.js）が not-found.tsx の目印を見て 404 に直している（#730）
   const blog = await getDetail(blogId).catch((error: unknown) => {
     if (error instanceof Error && error.message.startsWith('Blog not found: ')) notFound();
     return null;
