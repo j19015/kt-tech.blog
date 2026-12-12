@@ -1,0 +1,111 @@
+name: Upload images to R2
+
+# r2-uploads/ に置いたファイルを、R2 の同じパスへ上げる（#728）。
+# 例: r2-uploads/images/posts/foo/bar.webp → https://img.kt-tech.blog/images/posts/foo/bar.webp
+# これまで記事の画像は Mac の 1Password を通したローカルのスクリプトでしか置けなかった。
+# main に入ったときに、その push で変わったファイルだけを上げる。手動で起動したときは全部上げる。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'r2-uploads/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upload-r2
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: List files to upload
+        id: files
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            git diff --name-only --diff-filter=AM "$BEFORE" "$GITHUB_SHA" -- r2-uploads > files.txt
+          else
+            find r2-uploads -type f ! -name '.gitkeep' > files.txt
+          fi
+          echo "対象のファイル:"
+          cat files.txt
+          echo "count=$(wc -l < files.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
+
+      # img.kt-tech.blog が繋がっているバケットを Cloudflare の API で探す。
+      # バケット名をリポジトリに書かないため
+      - name: Find the bucket for img.kt-tech.blog
+        if: steps.files.outputs.count != '0'
+        id: bucket
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api() {
+            curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+              "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}$1"
+          }
+          buckets=$(api "/r2/buckets" | jq -r '.result.buckets[]?.name')
+          if [ -z "$buckets" ]; then
+            echo "::error::R2 のバケット一覧を読めませんでした。API トークンに R2 の権限がない可能性があります"
+            api "/r2/buckets" | jq '.errors'
+            exit 1
+          fi
+          for b in $buckets; do
+            if api "/r2/buckets/${b}/domains/custom" | jq -e '.result.domains[]? | select(.domain == "img.kt-tech.blog")' > /dev/null; then
+              echo "name=${b}" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::error::img.kt-tech.blog が繋がっているバケットが見つかりませんでした"
+          exit 1
+
+      - name: Upload
+        if: steps.files.outputs.count != '0'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BUCKET: ${{ steps.bucket.outputs.name }}
+        run: |
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            key="${f#r2-uploads/}"
+            case "$f" in
+              *.webp) type=image/webp ;;
+              *.png) type=image/png ;;
+              *.jpg|*.jpeg) type=image/jpeg ;;
+              *.gif) type=image/gif ;;
+              *.svg) type=image/svg+xml ;;
+              *) type=application/octet-stream ;;
+            esac
+            # アイキャッチと同じ Cache-Control にする（#617）
+            npx --yes wrangler@4 r2 object put "${BUCKET}/${key}" --file "$f" \
+              --content-type "$type" --cache-control "public, max-age=2592000" --remote
+          done < files.txt
+
+      - name: Check the public URLs
+        if: steps.files.outputs.count != '0'
+        run: |
+          failed=0
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            url="https://img.kt-tech.blog/${f#r2-uploads/}"
+            status=$(curl -s -o /dev/null -w '%{http_code}' "$url")
+            echo "${status} ${url}"
+            [ "$status" = "200" ] || failed=1
+          done < files.txt
+          exit $failed
