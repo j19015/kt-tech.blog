@@ -3,10 +3,13 @@ import type { Metadata } from 'next';
 import { Home, BookOpen, Search } from 'lucide-react';
 
 // ページはストリームで返し、ヘッダーを先に送るので、ページの中で notFound() を呼んでもステータスは 200 のまま。
-// せめて noindex を付けて、「見つかりません」のページが検索結果に載らないようにする
+// noindex を付けて、「見つかりません」のページが検索結果に載らないようにする。
+// kt:status は Worker の入口（worker/index.js）が探す目印。見つけたらステータスを 404、
+// キャッシュを 60 秒にする（#730）。名前を変えるときは worker/index.js も合わせる
 export const metadata: Metadata = {
   title: 'ページが見つかりません',
   robots: { index: false, follow: false },
+  other: { 'kt:status': '404' },
 };
 
 export default function Custom404() {

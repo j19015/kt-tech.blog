@@ -6,7 +6,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kt-tech-blog",
-  "main": ".open-next/worker.js",
+  // 入口は OpenNext の .open-next/worker.js を包んだ worker/index.js（#730: 404 のキャッシュを短くする）
+  "main": "worker/index.js",
   "compatibility_date": "2026-08-15",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // public/ と Next.js の静的ファイル。public/_headers もここで効く
