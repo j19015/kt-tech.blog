@@ -53,6 +53,7 @@ kt-tech.blogは、Next.js 16とTypeScriptで構築された技術ブログサイ
 - Workers Caching: 鮮度は `next.config.js` の `s-maxage`（トップ・記事一覧1時間、記事・カテゴリ・タグ・アーカイブ1日）。キーに Worker のバージョンが入るので、デプロイで作り直される。期限切れは stale を返さず、描画が終わるまで待たせる（EXPIRED、#686）
 - ゾーンの Cache Rule（7日）は Pages 時代のもので、Worker の応答には効かない
 - デプロイ時に全キャッシュパージ→全ページウォーム（CI/CDで自動実行）
+- 前のビルドの `/_next/static/` のファイルは、配信をやめてから30日はデプロイのたびに足して上げ続ける（`scripts/retain-static-assets.mjs`、一覧は本番の `/static-history.json`。#733）
 
 ## ディレクトリ構造
 
