@@ -203,7 +203,8 @@ NEXT_PUBLIC_R2_BUCKET_URL=xxx    # R2パブリックURL
 4. **画像ドメイン**: `next.config.js` の `remotePatterns` に追加が必要
 5. **callout UI**: Notionのcalloutブロックは `:::callout` マーカー → プレースホルダー → HTML変換の3段階処理
 6. **見出し**: 絵文字は本文にそのまま残す。目次とアンカーIDを作るときだけ `stripEmoji()`（`src/lib/emoji.ts`）で落とす
-7. **ビルド**: `npx opennextjs-cloudflare build` で一括ビルド（`.open-next/worker.js` に出る）
+7. **ビルド**: `npx opennextjs-cloudflare build` で一括ビルド（`.open-next/worker.js` に出る）。
+   wrangler の入口は `.open-next/worker.js` を包んだ `worker/index.js`。404 の応答だけ Cache-Control を `s-maxage=60` に書き換える（#730）
 8. **`.npmrc`**: `legacy-peer-deps=true` が必要（vercel build互換）
 9. **コミットメッセージ**: wrangler deployで日本語が拒否されるためCI/CDではASCII指定
 10. **Workerバンドルサイズ**: 圧縮後の上限は Free プラン 3 MiB、Paid プラン 10 MiB（PR Check の Worker size に出る）。

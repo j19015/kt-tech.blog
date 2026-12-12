@@ -172,7 +172,17 @@ jobs:
             echo "CHECK ${code} ${path}"
             [ "$code" = "200" ] || failed=1
           done
+          # 無い記事の 404 がキャッシュ 60 秒になっているか（#730）。毎回別の URL にしてキャッシュに当てない
+          nf_path="/blogs/deploy-check-no-such-article-${GITHUB_RUN_ID}"
+          nf_headers=$(curl -s -o /dev/null -D - "https://kt-tech.blog${nf_path}")
+          nf_code=$(printf '%s' "$nf_headers" | head -1 | awk '{print $2}')
+          nf_cache=$(printf '%s' "$nf_headers" | grep -i '^cache-control:' | tr -d '\r')
+          echo "::notice::CHECK ${nf_code} ${nf_path} (${nf_cache})"
+          if [ "$nf_code" != "404" ] || ! printf '%s' "$nf_cache" | grep -q 's-maxage=60'; then
+            echo "::error::本番の無い記事の応答が 404 + s-maxage=60 になっていません（#730）"
+            failed=1
+          fi
           if [ "$failed" = "1" ]; then
-            echo "::error::デプロイ後の本番が 200 以外を返しています。直前のデプロイを確認してください"
+            echo "::error::デプロイ後の本番が想定外の応答を返しています。直前のデプロイを確認してください"
             exit 1
           fi

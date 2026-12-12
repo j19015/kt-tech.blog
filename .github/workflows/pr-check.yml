@@ -62,8 +62,17 @@ jobs:
             echo "SMOKE ${code} ${path}"
             [ "$code" = "200" ] || failed=1
           done
+          # 無い記事の 404 は Worker の入口（worker/index.js）でキャッシュを 60 秒にしている（#730）
+          nf_headers=$(curl -s -o /dev/null -D - "http://localhost:8788/blogs/smoke-test-no-such-article")
+          nf_code=$(printf '%s' "$nf_headers" | head -1 | awk '{print $2}')
+          nf_cache=$(printf '%s' "$nf_headers" | grep -i '^cache-control:' | tr -d '\r')
+          echo "SMOKE ${nf_code} /blogs/smoke-test-no-such-article (${nf_cache})"
+          if [ "$nf_code" != "404" ] || ! printf '%s' "$nf_cache" | grep -q 's-maxage=60'; then
+            echo "::error::無い記事の応答が 404 + s-maxage=60 になっていません（#730）"
+            failed=1
+          fi
           if [ "$failed" = "1" ]; then
-            echo "::error::ビルドした Worker が 200 以外を返しました。wrangler.log の先頭を出します"
+            echo "::error::ビルドした Worker が想定外の応答を返しました。wrangler.log の先頭を出します"
             grep -v "GET / 500" wrangler.log | head -80
             exit 1
           fi
