@@ -66,9 +66,9 @@ jobs:
           nf_headers=$(curl -s -o /dev/null -D - "http://localhost:8788/blogs/smoke-test-no-such-article")
           nf_code=$(printf '%s' "$nf_headers" | head -1 | awk '{print $2}')
           nf_cache=$(printf '%s' "$nf_headers" | grep -i '^cache-control:' | tr -d '\r')
-          echo "SMOKE ${nf_code} /blogs/smoke-test-no-such-article (${nf_cache})"
+          echo "::notice::SMOKE ${nf_code} /blogs/smoke-test-no-such-article (${nf_cache})"
           if [ "$nf_code" != "404" ] || ! printf '%s' "$nf_cache" | grep -q 's-maxage=60'; then
-            echo "::error::無い記事の応答が 404 + s-maxage=60 になっていません（#730）"
+            echo "::error::無い記事の応答が 404 + s-maxage=60 になっていません（#730）。応答ヘッダー: $(printf '%s' "$nf_headers" | tr -d '\r' | tr '\n' ' ' | cut -c1-600)"
             failed=1
           fi
           if [ "$failed" = "1" ]; then
