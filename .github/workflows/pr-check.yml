@@ -67,9 +67,6 @@ jobs:
           nf_code=$(printf '%s' "$nf_headers" | head -1 | awk '{print $2}')
           nf_cache=$(printf '%s' "$nf_headers" | grep -i '^cache-control:' | tr -d '\r')
           echo "::notice::SMOKE ${nf_code} /blogs/smoke-test-no-such-article (${nf_cache})"
-          nf_body=$(curl -s "http://localhost:8788/blogs/smoke-test-no-such-article")
-          echo "::notice::SMOKE body: $(printf '%s' "$nf_body" | grep -o '<title>[^<]*</title>\|<meta name="robots"[^>]*>\|NEXT_HTTP_ERROR_FALLBACK[^"]*\|Blog not found[^"<]*' | head -5 | tr '\n' ' ')"
-          echo "::notice::SMOKE log: $(grep -i 'not found\|error' wrangler.log | grep -v 'GET / 500' | tail -5 | tr '\n' ' ' | cut -c1-800)"
           if [ "$nf_code" != "404" ] || ! printf '%s' "$nf_cache" | grep -q 's-maxage=60'; then
             echo "::error::無い記事の応答が 404 + s-maxage=60 になっていません（#730）。応答ヘッダー: $(printf '%s' "$nf_headers" | tr -d '\r' | tr '\n' ' ' | cut -c1-600)"
             failed=1
