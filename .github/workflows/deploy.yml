@@ -61,6 +61,15 @@ jobs:
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
           SITE_URL: ${{ secrets.SITE_URL }}
 
+      # 前のビルドの /_next/static/ のファイルを、配信をやめてから30日は一緒に上げる（#733）。
+      # 静的ファイルはデプロイで入れ替わり、古い HTML を持つクローラが取りに来ると 404 になっていた。
+      # 本番の /static-history.json を読み、新しいビルドに無いファイルを本番からダウンロードして足す。
+      # 失敗しても止めない（古いチャンクが 404 に戻るだけ）
+      - name: Retain previous static chunks
+        run: node scripts/retain-static-assets.mjs
+        timeout-minutes: 5
+        continue-on-error: true
+
       # Worker が実行時に読む秘密の値を、デプロイと一緒に Secret として入れる（#668）。
       # Pages ではダッシュボードの環境変数に置いていたが、Worker は別物なので引き継がれない。
       # --secrets-file は足すだけで、ファイルに無い Secret（TURNSTILE_SECRET_KEY を
@@ -182,6 +191,9 @@ jobs:
             echo "::error::本番の無い記事の応答が 404 + s-maxage=60 になっていません（#730）"
             failed=1
           fi
+          # 前のビルドの静的ファイルの一覧が配信されているか（#733）。止めずに件数だけ出す
+          history_count=$(curl -s "https://kt-tech.blog/static-history.json" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{console.log(Object.keys(JSON.parse(d).files).length)}catch{console.log("読めない")}})')
+          echo "::notice::static-history.json の件数: ${history_count}"
           if [ "$failed" = "1" ]; then
             echo "::error::デプロイ後の本番が想定外の応答を返しています。直前のデプロイを確認してください"
             exit 1
