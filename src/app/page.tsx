@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import { preconnect } from 'react-dom';
 import { getList, getCategoryList } from '../../libs/notionCache';
@@ -19,7 +20,7 @@ const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 // 文言はヒーローと同じもの（#592）
 const description = SITE_DESCRIPTION;
 
-export const metadata = {
+const metadata: Metadata = {
   title: SITE_TITLE,
   description,
   alternates: {
@@ -41,6 +42,17 @@ export const metadata = {
     creator: '@tech_koki',
   },
 };
+
+// メタデータの中身は固定だが、本文と同じデータを待ってから返す（#737）。
+// next.config.js の htmlLimitedBots: /.*/ でメタデータは本文より先に解決されるので、
+// ここで待てばストリームを始める時点でデータがそろい、app/loading.tsx のスピナーを出さずに
+// 本文をそのまま返せる。スピナーから本文への入れ替えでフッターがずれ（CLS 0.219）、
+// LCP も入れ替えのあとまでずれていた。getList は React の cache() 付きなので読み直さない。
+// 取得に失敗しても、ここでは握りつぶして本文側のエラー表示に任せる
+export async function generateMetadata(): Promise<Metadata> {
+  await Promise.all([getList(), getCategoryList()]).catch(() => undefined);
+  return metadata;
+}
 
 // リクエスト時にNotionから取得する。
 // ビルド時プリレンダのままだと新記事がデプロイまで反映されないため、
