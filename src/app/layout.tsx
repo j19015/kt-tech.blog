@@ -155,7 +155,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </a>
           <ReadingProgress />
           <Header />
-          <main id='main-content' className='animate-fadeIn'>
+          {/* main にフェードイン（opacity 0 から）を付けない。Chrome は透明な要素を LCP に数えないので、
+              HTML と一緒に届いた記事タイトルでも LCP がアニメーションのあとにずれ、スマホで 8 秒前後に
+              なっていた（#735）。レイアウトは遷移で残るので、この演出は最初の読み込みでしか動いていなかった */}
+          <main id='main-content'>
             {children}
           </main>
           <Footer />
