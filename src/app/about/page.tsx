@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { socialMeta } from '@/lib/pageMeta';
 import Link from 'next/link';
 import { getList } from '../../../libs/notionCache';
 import type { Blog } from '../../../libs/notion';
@@ -8,12 +9,16 @@ import { CONTACT_FORM_URL } from '@/lib/siteCopy';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
+const pageTitle = 'About';
+const pageDescription =
+  'フロントエンドが主戦場のフルスタックエンジニア Koki のプロフィール。開発で大事にしていること、経歴、React / Next.js / TypeScript / Python / AWS などの技術スタック、資格（応用情報技術者・Registered Scrum Master・Claude Certified Developer - Foundations）。';
+const pageUrl = `${siteUrl}/about`;
+
 export const metadata: Metadata = {
-  title: 'About',
-  description: 'フロントエンドが主戦場のフルスタックエンジニア Koki のプロフィール。開発で大事にしていること、経歴、React / Next.js / TypeScript / Python / AWS などの技術スタック、資格（応用情報技術者・Registered Scrum Master・Claude Certified Developer - Foundations）。',
-  alternates: {
-    canonical: `${siteUrl}/about`,
-  },
+  title: pageTitle,
+  description: pageDescription,
+  alternates: { canonical: pageUrl },
+  ...socialMeta({ title: pageTitle, description: pageDescription, url: pageUrl }),
 };
 
 // 冒頭の「よく読まれている記事」を Notion の記事一覧から引く。ほかのページと同じく描画時に取る

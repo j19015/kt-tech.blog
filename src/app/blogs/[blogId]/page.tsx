@@ -88,7 +88,7 @@ import { findSeriesOf } from '@/lib/series';
 import { isPublic } from '@/lib/blog';
 import { calloutKindFromColor, CALLOUT_META } from '@/lib/callout';
 import { formatJaDate, hasUpdateAfterPublish, isStale, yearsSincePublished } from '@/lib/articleStatus';
-import { AUTHOR_PROFILES, AUTHOR_X_HANDLE, authorJsonLd } from '@/lib/author';
+import { AUTHOR_ID, AUTHOR_PROFILES, AUTHOR_X_HANDLE, authorJsonLd } from '@/lib/author';
 import { AUTHOR_ROLE, AUTHOR_TOPICS } from '@/lib/siteCopy';
 import { relatedPosts, navigationScope } from '@/lib/related';
 import { pickPopular } from '@/lib/popular';
@@ -494,23 +494,24 @@ export default async function StaticDetailPage({
   // JSON-LD 構造化データ
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Article',
+    // ブログの記事なので Article より具体的な BlogPosting にする（#741）
+    '@type': 'BlogPosting',
     headline: blog.title,
     // 以前は blog.body（Markdown）から記号を数種類だけ削っていたため、
     // リンク記法 `[文字](url)` や表の `|`、リストの `-` が説明文に混ざっていた。
     // レンダリング後のHTMLから起こした平文を使えば、記法は残らない。
     description: (blog.ogpDescription || plainText).replace(/\s+/g, ' ').slice(0, 160).trim(),
     ...(blog.summary?.length ? { abstract: blog.summary.join(' / ') } : {}),
-    image: toCustomHost(blog.eyecatch?.url) || `${process.env.SITE_URL}/opengraph-image`,
+    // アイキャッチが無い記事は og:image と同じ記事ごとの OG 画像にする。
+    // 以前はサイト共通の OG 画像を指していて、og:image と食い違っていた（#741）
+    image: toCustomHost(blog.eyecatch?.url) || `${process.env.SITE_URL}/blogs/${encodeURIComponent(blog.id)}/opengraph-image`,
     datePublished: new Date(blog.publishedAt).toISOString(),
     dateModified: new Date(blog.updatedAt).toISOString(),
     inLanguage: 'ja',
     author: authorJsonLd(),
-    publisher: {
-      '@type': 'Organization',
-      name: 'kt-tech.blog',
-      url: 'https://kt-tech.blog',
-    },
+    // レイアウトの Blog と同じく、著者（Person）を publisher にする。
+    // 以前は名前だけの Organization で、Blog の publisher と食い違っていた（#741）
+    publisher: { '@id': AUTHOR_ID },
     mainEntityOfPage: {
       '@type': 'WebPage',
       '@id': `${process.env.SITE_URL}/blogs/${encodeURIComponent(blog.id)}`,

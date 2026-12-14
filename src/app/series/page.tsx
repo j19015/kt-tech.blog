@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Metadata } from 'next';
+import { socialMeta } from '@/lib/pageMeta';
 import { Library } from 'lucide-react';
 import { getList } from '../../../libs/notionCache';
 import { BreadcrumbNav } from '@/components/Breadcrumb/BreadcrumbNav';
@@ -9,10 +10,16 @@ import { formatArchive } from '@/lib/blog';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
+const pageTitle = '連載一覧';
+const pageDescription =
+  '複数回に分けて書いた連載記事の一覧です。第1回から順に読めます。';
+const pageUrl = `${siteUrl}/series`;
+
 export const metadata: Metadata = {
-  title: '連載一覧',
-  description: '複数回に分けて書いた連載記事の一覧です。第1回から順に読めます。',
-  alternates: { canonical: `${siteUrl}/series` },
+  title: pageTitle,
+  description: pageDescription,
+  alternates: { canonical: pageUrl },
+  ...socialMeta({ title: pageTitle, description: pageDescription, url: pageUrl }),
 };
 
 export const dynamic = 'force-dynamic';
