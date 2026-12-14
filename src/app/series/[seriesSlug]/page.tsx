@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
+import { socialMeta } from '@/lib/pageMeta';
 import { Library, BookOpen } from 'lucide-react';
 import { getList } from '../../../../libs/notionCache';
 import { safeJsonLd } from '@/lib/jsonld';
@@ -47,8 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: 'website' },
-    twitter: { card: 'summary', title, description },
+    ...socialMeta({ title, description, url, card: 'summary' }),
   };
 }
 

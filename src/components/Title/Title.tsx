@@ -6,6 +6,7 @@ const LABELS: Partial<Record<TitleType, string>> = {
   tag: 'Tag',
   archive: 'Archive',
   search: 'Search',
+  blog: 'Blog',
 };
 
 export const Title = (props: { title: string; type?: TitleType; count?: number }) => {

@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { socialMeta } from '@/lib/pageMeta';
 import Link from 'next/link';
 import { ClipboardList, Rss } from 'lucide-react';
 import { Github } from '@/components/icons/BrandIcons';
@@ -7,10 +8,16 @@ import { CONTACT_FORM_URL } from '@/lib/siteCopy';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
+const pageTitle = 'お問い合わせ';
+const pageDescription =
+  'kt-tech.blog へのご連絡先。記事の誤りのご指摘やご感想は X / GitHub からお願いします。';
+const pageUrl = `${siteUrl}/contact`;
+
 export const metadata: Metadata = {
-  title: 'お問い合わせ',
-  description: 'kt-tech.blog へのご連絡先。記事の誤りのご指摘やご感想は X / GitHub からお願いします。',
-  alternates: { canonical: `${siteUrl}/contact` },
+  title: pageTitle,
+  description: pageDescription,
+  alternates: { canonical: pageUrl },
+  ...socialMeta({ title: pageTitle, description: pageDescription, url: pageUrl }),
 };
 
 const XIcon = ({ className }: { className?: string }) => (

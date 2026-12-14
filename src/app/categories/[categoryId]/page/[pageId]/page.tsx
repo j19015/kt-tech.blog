@@ -7,6 +7,7 @@ import Title from '@/components/Title/Title';
 import { BreadcrumbNav } from '@/components/Breadcrumb/BreadcrumbNav';
 import { ITEMS_PER_PAGE, isIndexableList, isPublic } from '@/lib/blog';
 import { Metadata } from 'next';
+import { socialMeta } from '@/lib/pageMeta';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
@@ -43,17 +44,7 @@ export async function generateMetadata({
     ...(postCount !== null && !isIndexableList(postCount, currentPage)
       ? { robots: { index: false, follow: true } }
       : {}),
-    openGraph: {
-      title,
-      description,
-      url,
-      type: 'website',
-    },
-    twitter: {
-      card: 'summary',
-      title,
-      description,
-    },
+    ...socialMeta({ title, description, url, card: 'summary' }),
   };
 }
 

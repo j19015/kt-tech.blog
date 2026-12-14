@@ -1,13 +1,20 @@
 import { Metadata } from 'next';
+import { socialMeta } from '@/lib/pageMeta';
 import Link from 'next/link';
 import { BreadcrumbNav } from '@/components/Breadcrumb/BreadcrumbNav';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
+const pageTitle = 'プライバシーポリシー';
+const pageDescription =
+  'kt-tech.blog における個人情報の取り扱い、アクセス解析ツールの利用、免責事項について。';
+const pageUrl = `${siteUrl}/privacy`;
+
 export const metadata: Metadata = {
-  title: 'プライバシーポリシー',
-  description: 'kt-tech.blog における個人情報の取り扱い、アクセス解析ツールの利用、免責事項について。',
-  alternates: { canonical: `${siteUrl}/privacy` },
+  title: pageTitle,
+  description: pageDescription,
+  alternates: { canonical: pageUrl },
+  ...socialMeta({ title: pageTitle, description: pageDescription, url: pageUrl }),
 };
 
 /**

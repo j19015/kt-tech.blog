@@ -5,6 +5,8 @@ import Index from '@/components/Index/Index';
 import { BreadcrumbNav } from '@/components/Breadcrumb/BreadcrumbNav';
 import { WithSidebar } from '@/components/WithSidebar/WithSidebar';
 import { Metadata } from 'next';
+import Title from '@/components/Title/Title';
+import { socialMeta } from '@/lib/pageMeta';
 import { ITEMS_PER_PAGE, isPublic } from '@/lib/blog';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
@@ -15,10 +17,15 @@ export async function generateMetadata({ params }: { params: Promise<{ pageId: s
   const { pageId } = await params;
   const currentPage = parseInt(pageId, 10);
 
+  const title = currentPage === 1 ? 'ブログ記事一覧' : `ブログ記事一覧 - ページ${currentPage}`;
+  const description = '技術記事の一覧です。Web開発、Cloudflare、AI・LLM、ターミナルや macOS の開発環境づくりなど、手を動かして試したことを書いています。';
+  const url = `${siteUrl}/blogs/page/${currentPage}`;
+
   return {
-    title: currentPage === 1 ? 'ブログ記事一覧' : `ブログ記事一覧 - ページ${currentPage}`,
-    description: '技術記事の一覧です。Web開発、Cloudflare、AI・LLM、ターミナルや macOS の開発環境づくりなど、手を動かして試したことを書いています。',
-    alternates: { canonical: `${siteUrl}/blogs/page/${currentPage}` },
+    title,
+    description,
+    alternates: { canonical: url },
+    ...socialMeta({ title, description, url, card: 'summary' }),
     // 2ページ目以降は内容が薄いページが大量にインデックスされるのを避ける
     ...(currentPage > 1 ? { robots: { index: false, follow: true } } : {}),
   };
@@ -51,6 +58,8 @@ export default async function StaticPaginationPage({
   return (
     <WithSidebar>
       <BreadcrumbNav items={[{ label: 'Blog', current: true }]} />
+      {/* タグ・カテゴリの一覧と同じ見出し。以前は h1 が無く、パンくずの次が記事カードの h2 だった（#741） */}
+      <Title title='ブログ記事一覧' type='blog' count={publicContents.length} />
       <div className='max-w-3xl mx-auto px-4'>
         <Index contents={contentSlice} priorityCount={1} />
       </div>

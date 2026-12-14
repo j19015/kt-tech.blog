@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Metadata } from 'next';
+import { socialMeta } from '@/lib/pageMeta';
 import { FolderOpen } from 'lucide-react';
 import { getList, getCategoryList } from '../../../libs/notionCache';
 import { BreadcrumbNav } from '@/components/Breadcrumb/BreadcrumbNav';
@@ -7,10 +8,16 @@ import { isPublic } from '@/lib/blog';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
+const pageTitle = 'カテゴリ一覧';
+const pageDescription =
+  '技術記事のカテゴリ一覧です。興味のあるテーマから記事を探せます。';
+const pageUrl = `${siteUrl}/categories`;
+
 export const metadata: Metadata = {
-  title: 'カテゴリ一覧',
-  description: '技術記事のカテゴリ一覧です。興味のあるテーマから記事を探せます。',
-  alternates: { canonical: `${siteUrl}/categories` },
+  title: pageTitle,
+  description: pageDescription,
+  alternates: { canonical: pageUrl },
+  ...socialMeta({ title: pageTitle, description: pageDescription, url: pageUrl }),
 };
 
 export const dynamic = 'force-dynamic';

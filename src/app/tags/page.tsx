@@ -1,15 +1,22 @@
 import Link from 'next/link';
 import { Metadata } from 'next';
+import { socialMeta } from '@/lib/pageMeta';
 import { getList, getTagList } from '../../../libs/notionCache';
 import { BreadcrumbNav } from '@/components/Breadcrumb/BreadcrumbNav';
 import { isPublic } from '@/lib/blog';
 
 const siteUrl = process.env.SITE_URL || 'https://kt-tech.blog';
 
+const pageTitle = 'タグ一覧';
+const pageDescription =
+  '技術記事のタグ一覧です。使われている技術から記事を探せます。';
+const pageUrl = `${siteUrl}/tags`;
+
 export const metadata: Metadata = {
-  title: 'タグ一覧',
-  description: '技術記事のタグ一覧です。使われている技術から記事を探せます。',
-  alternates: { canonical: `${siteUrl}/tags` },
+  title: pageTitle,
+  description: pageDescription,
+  alternates: { canonical: pageUrl },
+  ...socialMeta({ title: pageTitle, description: pageDescription, url: pageUrl }),
 };
 
 export const dynamic = 'force-dynamic';

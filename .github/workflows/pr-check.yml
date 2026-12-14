@@ -71,6 +71,23 @@ jobs:
             echo "::error::無い記事の応答が 404 + s-maxage=60 になっていません（#730）。応答ヘッダー: $(printf '%s' "$nf_headers" | tr -d '\r' | tr '\n' ' ' | cut -c1-600)"
             failed=1
           fi
+          # 記事一覧の h1 と og:url（#741）。og:url はページで書かないとトップのままになる
+          list_html=$(curl -s "http://localhost:8788/blogs/page/1")
+          if ! printf '%s' "$list_html" | grep -q '<h1'; then
+            echo "::error::記事一覧に h1 がありません（#741）"
+            failed=1
+          fi
+          list_canonical=$(printf '%s' "$list_html" | grep -o '<link rel="canonical" href="[^"]*"' | sed 's/.*href="//; s/"$//')
+          list_og_url=$(printf '%s' "$list_html" | grep -o '<meta property="og:url" content="[^"]*"' | sed 's/.*content="//; s/"$//')
+          if [ -z "$list_canonical" ] || [ "$list_og_url" != "$list_canonical" ]; then
+            echo "::error::記事一覧の og:url（${list_og_url}）が canonical（${list_canonical}）と違います（#741）"
+            failed=1
+          fi
+          # 記事の構造化データ（#741）
+          if ! curl -s "http://localhost:8788/blogs/herdr-mobile-tailscale-ssh" | grep -q '"@type":"BlogPosting"'; then
+            echo "::error::記事ページに BlogPosting の JSON-LD がありません（#741）"
+            failed=1
+          fi
           if [ "$failed" = "1" ]; then
             echo "::error::ビルドした Worker が想定外の応答を返しました。wrangler.log の先頭を出します"
             grep -v "GET / 500" wrangler.log | head -80
