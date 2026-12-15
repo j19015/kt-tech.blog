@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -146,6 +147,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const rawHtml = md.render(cleanBody);
   const text = stripHtml(rawHtml);
 
+  // 本文が使うデータ（記事一覧とリンクカードの OGP）も、ここで先にそろえる（トップの #737 と同じ）。
+  // メタデータはストリームを始める前に解決されるので、ここで待てば本文を書き出す時点で
+  // データがそろい、loading.tsx の骨組みを出さずに記事をそのまま返せる。
+  // 以前は骨組みを先に描き、記事タイトル（h1）は隠し要素から差し替えて出していた。
+  // 差し替えはスクリプトで行うため、モバイルの LCP（h1）が 7.8〜10 秒に計測されていた。
+  // getList と OGP は React の cache() 付きなので、本文側で読み直さない。
+  // 失敗はここでは握りつぶし、本文側の扱い（error.tsx やリンクだけのカード）に任せる。
+  // カードの候補は本文側と同じ正規表現で拾う。callout の中身もここでは段落になるので漏れない
+  await Promise.all([
+    getList().catch(() => undefined),
+    ...cardLinksOf(rawHtml).map((href) => getOGPData(href)),
+  ]);
+
   // 説明文の優先順位は OGP Description → 要約 → 本文の先頭。
   // 本文の切り出しは導入の雑談から始まることが多く、検索結果で役に立たない。
   const description =
@@ -255,6 +269,15 @@ async function readHead(response: Response, maxBytes: number): Promise<string> {
   return html;
 }
 
+// リンクカード化するのは <p> 内に単独で置かれたリンクだけ。
+// 以前は本文中のインラインリンクも含めた全リンクにOGP取得をかけており、
+// 大半の結果を捨てたうえで TTFB とWorkersのサブリクエスト数を消費していた。
+const CARD_LINK_RE = /<p>\s*<a[^>]*href="(https?:\/\/[^"]*)"[^>]*>[^<]*<\/a>\s*<\/p>/gi;
+
+function cardLinksOf(html: string): string[] {
+  return Array.from(new Set(Array.from(html.matchAll(CARD_LINK_RE), (m) => m[1])));
+}
+
 async function fetchOGPData(url: string) {
   // 無効なURLや内部リンクをスキップ
   if (url.includes('localhost') || !url.startsWith('https://')) {
@@ -296,6 +319,9 @@ async function fetchOGPData(url: string) {
     return null;
   }
 }
+
+// generateMetadata と本文で同じリンクを二度取りに行かないよう、リクエスト内で共有する
+const getOGPData = cache(fetchOGPData);
 
 export default async function StaticDetailPage({
   params,
@@ -441,15 +467,9 @@ export default async function StaticDetailPage({
     '<li class="task-list-item">$1'
   );
 
-  // リンクカード化するのは <p> 内に単独で置かれたリンクだけ。
-  // 以前は本文中のインラインリンクも含めた全リンクにOGP取得をかけており、
-  // 大半の結果を捨てたうえで TTFB とWorkersのサブリクエスト数を消費していた。
-  const CARD_LINK_RE = /<p>\s*<a[^>]*href="(https?:\/\/[^"]*)"[^>]*>[^<]*<\/a>\s*<\/p>/gi;
-  const cardLinks = Array.from(
-    new Set(Array.from(processedHtml.matchAll(CARD_LINK_RE), (m) => m[1]))
-  );
+  const cardLinks = cardLinksOf(processedHtml);
 
-  const ogpResults = await Promise.allSettled(cardLinks.map((href) => fetchOGPData(href)));
+  const ogpResults = await Promise.allSettled(cardLinks.map((href) => getOGPData(href)));
   const hrefToOgpData = new Map<string, any>();
   cardLinks.forEach((href, i) => {
     const result = ogpResults[i];
