@@ -10,6 +10,12 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-08-15",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Wrangler の esbuild は既定で関数名を残すために __name() の呼び出しを足す。
+  // next-themes はテーマを当てる関数を文字列にして <script> に埋めるので、その中に
+  // __name() が混ざり、ブラウザで「__name is not defined」になっていた。
+  // テーマの class が描画前に付かず、ダークモードの人には白い画面が一瞬出る。
+  // OpenNext の案内（howtos/keep_names）どおり切る
+  "keep_names": false,
   // public/ と Next.js の静的ファイル。public/_headers もここで効く
   "assets": {
     "directory": ".open-next/assets",

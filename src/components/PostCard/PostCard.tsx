@@ -138,7 +138,11 @@ export const PostCard = ({ blog, terms, footer, priority = false, label }: Props
                   year: 'numeric',
                   month: 'long',
                   day: 'numeric',
+                  timeZone: 'Asia/Tokyo',
                 })}
+                /* 「3日前」は描いた時刻で変わる。CDN に1時間〜1日置いた HTML と、開いた時点の
+                   ブラウザの計算が食い違っても水和エラー（React #418）にしない。表示はサーバーの文字のまま */
+                suppressHydrationWarning
               >
                 {timeAgo(blog.createdAt)}
               </time>

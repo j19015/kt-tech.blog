@@ -74,8 +74,8 @@ const SidebarClient = ({ latestArticles, randomPool, tagList, categoryList, arch
                 <p className='text-sm text-slate-600 dark:text-slate-300 line-clamp-3 group-hover:text-slate-900 dark:group-hover:text-slate-100 transition-colors'>
                   {article.title}
                 </p>
-                <p className='text-xs text-slate-500 dark:text-slate-500 mt-1'>
-                  {new Date(article.createdAt).toLocaleDateString('ja-JP')}
+                <p className='text-xs text-slate-500 dark:text-slate-400 mt-1'>
+                  {new Date(article.createdAt).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' })}
                 </p>
               </Link>
             ))}

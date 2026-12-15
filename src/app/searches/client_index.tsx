@@ -103,7 +103,7 @@ export const ClientIndex = ({ contents }: BlogProps) => {
                 footer={
                   // なぜこの記事が出てきたのかを示す。
                   // 一致箇所が本文でないことも多く、示さないと結果が唐突に見える
-                  <p className='pt-1 text-[11px] text-slate-400 dark:text-slate-500'>
+                  <p className='pt-1 text-[11px] text-slate-500 dark:text-slate-400'>
                     {matched.map((m) => MATCH_LABELS[m]).join('・')}に一致
                   </p>
                 }

@@ -55,7 +55,7 @@ export const PostNavigation = ({ currentId, allPosts, scopeLabel }: PostNavigati
           hover のない端末（=キーボードが無いことが多い）では出さない。
           hover だけだと、ペンやマウスを模す一部のタブレットで出ることがあるので、
           指より細かいポインタ（pointer: fine）も条件にする。 */}
-      <p className='mt-4 hidden text-center text-[11px] text-slate-400 dark:text-slate-500 [@media(hover:hover)_and_(pointer:fine)]:block'>
+      <p className='mt-4 hidden text-center text-[11px] text-slate-500 dark:text-slate-400 [@media(hover:hover)_and_(pointer:fine)]:block'>
         キーボードの
         <kbd className='mx-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] dark:bg-slate-800'>j</kbd>
         で次の記事、

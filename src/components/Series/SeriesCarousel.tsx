@@ -172,7 +172,7 @@ export const SeriesCarousel = ({ seriesName, seriesHref, posts, currentIndex }: 
               <span className='flex items-center justify-between gap-2'>
                 <span
                   className={`shrink-0 text-xs font-bold tabular-nums ${
-                    isCurrent ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'
+                    isCurrent ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   第{i + 1}回
@@ -195,7 +195,7 @@ export const SeriesCarousel = ({ seriesName, seriesHref, posts, currentIndex }: 
               </span>
               <time
                 dateTime={post.publishedAt}
-                className='mt-auto pt-3 text-xs text-slate-400 dark:text-slate-500'
+                className='mt-auto pt-3 text-xs text-slate-500 dark:text-slate-400'
               >
                 {post.publishedAt.slice(0, 10).replace(/-/g, '/')}
               </time>
