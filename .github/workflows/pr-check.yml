@@ -92,7 +92,7 @@ jobs:
           # 前に出ているか（#749）。読み込み中の表示が先に出ると、h1 は隠し要素に入り、
           # スクリプトで差し替えて表示される。モバイルの LCP が 7〜10 秒に計測されていた。
           # 記事のフォルダに loading.tsx を置くと、この形になる
-          for path in / /blogs/herdr-mobile-tailscale-ssh; do
+          for path in / /blogs/herdr-mobile-tailscale-ssh /blogs/page/1 /about; do
             html=$(curl -s "http://localhost:8788${path}")
             h1=$(printf '%s' "$html" | grep -bo '<h1' | head -1 | cut -d: -f1)
             wait_ui=$(printf '%s' "$html" | grep -bo 'animate-pulse\|animate-spin' | head -1 | cut -d: -f1)
