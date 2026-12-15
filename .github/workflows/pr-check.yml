@@ -88,6 +88,16 @@ jobs:
             echo "::error::記事ページに BlogPosting の JSON-LD がありません（#741）"
             failed=1
           fi
+          # 骨組み（loading.tsx の animate-pulse）が h1 より前に出ていないか（#749）。
+          # 骨組みが先に出ると、h1 は隠し要素からスクリプトで差し替えて表示され、LCP が遅れる
+          for path in / /blogs/herdr-mobile-tailscale-ssh; do
+            for n in 1 2; do
+              html=$(curl -s "http://localhost:8788${path}")
+              pulse=$(printf '%s' "$html" | grep -bo 'animate-pulse' | head -1 | cut -d: -f1)
+              h1=$(printf '%s' "$html" | grep -bo '<h1' | head -1 | cut -d: -f1)
+              echo "::notice::SKELETON ${path} try=${n} pulse=${pulse:-none} h1=${h1:-none}"
+            done
+          done
           if [ "$failed" = "1" ]; then
             echo "::error::ビルドした Worker が想定外の応答を返しました。wrangler.log の先頭を出します"
             grep -v "GET / 500" wrangler.log | head -80
