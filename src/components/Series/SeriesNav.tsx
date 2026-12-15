@@ -73,7 +73,7 @@ export const SeriesNav = ({ seriesName, seriesHref, posts, currentIndex }: Props
                     href={`/blogs/${post.id}`}
                     className='flex items-baseline gap-2 border-l-2 border-transparent px-4 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700/50 dark:hover:text-slate-100'
                   >
-                    <span className='shrink-0 tabular-nums text-slate-400 dark:text-slate-500'>{i + 1}.</span>
+                    <span className='shrink-0 tabular-nums text-slate-500 dark:text-slate-400'>{i + 1}.</span>
                     <span className='min-w-0'>{post.title}</span>
                     {isRead && (
                       <Check

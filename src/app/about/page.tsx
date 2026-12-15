@@ -399,7 +399,7 @@ export default async function About() {
                   <li key={pillar.title} className='flex gap-4'>
                     <span
                       aria-hidden
-                      className='w-6 shrink-0 font-mono text-sm tabular-nums leading-[1.9] text-slate-400 dark:text-slate-500'
+                      className='w-6 shrink-0 font-mono text-sm tabular-nums leading-[1.9] text-slate-500 dark:text-slate-400'
                     >
                       {String(i + 1).padStart(2, '0')}
                     </span>
@@ -415,7 +415,7 @@ export default async function About() {
 
               {popular.length > 0 && (
                 <>
-                  <h3 className='mb-4 mt-12 text-xs font-bold tracking-[0.15em] text-slate-400 dark:text-slate-500'>
+                  <h3 className='mb-4 mt-12 text-xs font-bold tracking-[0.15em] text-slate-500 dark:text-slate-400'>
                     よく読まれている記事
                   </h3>
                   <ul className='space-y-3'>
@@ -467,7 +467,7 @@ export default async function About() {
                 ))}
               </div>
 
-              <h3 className='mb-4 mt-12 text-xs font-bold tracking-[0.15em] text-slate-400 dark:text-slate-500'>
+              <h3 className='mb-4 mt-12 text-xs font-bold tracking-[0.15em] text-slate-500 dark:text-slate-400'>
                 もう少し具体的にいうと
               </h3>
               <ul className='space-y-4'>
@@ -482,7 +482,7 @@ export default async function About() {
                 ))}
               </ul>
 
-              <h3 className='mb-4 mt-12 text-xs font-bold tracking-[0.15em] text-slate-400 dark:text-slate-500'>
+              <h3 className='mb-4 mt-12 text-xs font-bold tracking-[0.15em] text-slate-500 dark:text-slate-400'>
                 一緒に働くうえで
               </h3>
               <ul className='space-y-4'>
@@ -530,7 +530,7 @@ export default async function About() {
               {/* 正社員と業務委託が時系列で混ざると前後して見えるので、雇用形態で分ける */}
               {employmentTypes.map((type) => (
                 <div key={type} className='mb-12 last:mb-0'>
-                  <h3 className='mb-6 text-xs font-bold tracking-[0.15em] text-slate-400 dark:text-slate-500'>
+                  <h3 className='mb-6 text-xs font-bold tracking-[0.15em] text-slate-500 dark:text-slate-400'>
                     {type}
                   </h3>
                   <div className='space-y-10'>
@@ -539,7 +539,7 @@ export default async function About() {
                       .map((job) => (
                         <article key={job.company + job.period} className='sm:flex sm:gap-8'>
                           <div className='mb-2 flex items-center gap-2 sm:mb-0 sm:w-36 sm:shrink-0 sm:flex-col sm:items-start sm:gap-1 sm:pt-1'>
-                            <span className='font-mono text-xs tabular-nums text-slate-400 dark:text-slate-500'>
+                            <span className='font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400'>
                               {job.period}
                             </span>
                             {job.current && (
@@ -561,7 +561,7 @@ export default async function About() {
                               {job.tech.map((tech) => (
                                 <span
                                   key={tech}
-                                  className='font-mono text-xs text-slate-400 dark:text-slate-500'
+                                  className='font-mono text-xs text-slate-500 dark:text-slate-400'
                                 >
                                   {tech}
                                 </span>
@@ -599,7 +599,7 @@ export default async function About() {
               <div className='space-y-8'>
                 {techGroups.map((group) => (
                   <div key={group.label} className='sm:flex sm:gap-8'>
-                    <h3 className='mb-3 text-xs font-bold tracking-[0.15em] text-slate-400 dark:text-slate-500 sm:mb-0 sm:w-36 sm:shrink-0 sm:pt-2'>
+                    <h3 className='mb-3 text-xs font-bold tracking-[0.15em] text-slate-500 dark:text-slate-400 sm:mb-0 sm:w-36 sm:shrink-0 sm:pt-2'>
                       {group.label}
                     </h3>
                     <div className='flex flex-wrap gap-2'>
@@ -659,7 +659,7 @@ export default async function About() {
               <div className='space-y-8'>
                 {education.map((edu) => (
                   <div key={edu.school} className='sm:flex sm:gap-8'>
-                    <span className='mb-1 block font-mono text-xs tabular-nums text-slate-400 dark:text-slate-500 sm:mb-0 sm:w-36 sm:shrink-0 sm:pt-1.5'>
+                    <span className='mb-1 block font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400 sm:mb-0 sm:w-36 sm:shrink-0 sm:pt-1.5'>
                       {edu.period}
                     </span>
                     <div>
@@ -695,7 +695,7 @@ export default async function About() {
                 ))}
               </div>
 
-              <h3 className='mb-4 mt-12 text-xs font-bold tracking-[0.15em] text-slate-400 dark:text-slate-500'>
+              <h3 className='mb-4 mt-12 text-xs font-bold tracking-[0.15em] text-slate-500 dark:text-slate-400'>
                 やってみたいこと
               </h3>
               <ul className='space-y-4'>

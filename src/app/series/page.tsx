@@ -66,7 +66,7 @@ export default async function SeriesIndexPage() {
                       key={post.id}
                       className='flex gap-2 text-sm text-slate-600 dark:text-slate-300'
                     >
-                      <span className='shrink-0 tabular-nums text-slate-400 dark:text-slate-500'>
+                      <span className='shrink-0 tabular-nums text-slate-500 dark:text-slate-400'>
                         {i + 1}.
                       </span>
                       <span className='min-w-0 truncate'>{post.title}</span>
@@ -74,11 +74,11 @@ export default async function SeriesIndexPage() {
                   ))}
                 </ol>
                 {series.posts.length > 3 && (
-                  <p className='mt-1.5 pl-6 text-xs text-slate-400 dark:text-slate-500'>
+                  <p className='mt-1.5 pl-6 text-xs text-slate-500 dark:text-slate-400'>
                     ほか{series.posts.length - 3}回
                   </p>
                 )}
-                <p className='mt-1 text-xs text-slate-400 dark:text-slate-500'>
+                <p className='mt-1 text-xs text-slate-500 dark:text-slate-400'>
                   最終更新 {formatArchive(series.updatedAt.slice(0, 7))}
                 </p>
               </Link>

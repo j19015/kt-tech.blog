@@ -166,7 +166,7 @@ export default async function StaticPage() {
                     </h3>
                     {/* 明るいアイキャッチの上だと /50 では日付がほぼ消えていた */}
                     <p className='text-sm text-white/80 mt-3'>
-                      {new Date(latestBlogs[0].createdAt).toLocaleDateString('ja-JP', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      {new Date(latestBlogs[0].createdAt).toLocaleDateString('ja-JP', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Tokyo' })}
                     </p>
                   </div>
                 </div>
@@ -229,7 +229,7 @@ export default async function StaticPage() {
                   <FolderOpen className='w-4 h-4 text-slate-400 dark:text-slate-500 group-hover:text-blue-500 transition-colors' />
                   <div className='min-w-0'>
                     <p className='text-sm font-normal text-slate-700 dark:text-slate-300 truncate'>{cat.name}</p>
-                    <p className='text-xs text-slate-400 dark:text-slate-500'>{count}記事</p>
+                    <p className='text-xs text-slate-500 dark:text-slate-400'>{count}記事</p>
                   </div>
                 </Link>
               );
