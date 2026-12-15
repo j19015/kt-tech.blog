@@ -122,7 +122,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { blogId } = await params;
   // メタデータは本文より先に、ストリームを始める前に解決される（next.config.js の
   // htmlLimitedBots）。ここで notFound() / permanentRedirect() を呼べば、本当の
-  // 404 / 308 をステータスコードで返せる。本体側（loading.tsx の Suspense の中）で呼ぶと、
+  // 404 / 308 をステータスコードで返せる。本体側（ストリームを始めたあと）で呼ぶと、
   // ヘッダーを送ったあとなので 200 のまま「見つかりません」や meta refresh になっていた。
   // Notion 側のエラー（429 など）は null にして、本体側で error.tsx を出す（#570）
   // 2026-12 時点では notFound() でもステータスは 200 で返っていた（PR #732 のスモークテスト）。
@@ -148,11 +148,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const text = stripHtml(rawHtml);
 
   // 本文が使うデータ（記事一覧と、リンクカードの OGP を含む本文の HTML）も、ここで先にそろえる
-  // （トップの #737 と同じ考え方、#749）。メタデータはストリームを始める前に解決されるので、
-  // ここで待てば本文を書き出す時点で記事ができあがっていて、loading.tsx の骨組みを出さずに
-  // 記事をそのまま返せる。データだけ先に読んでも、本文側の変換と OGP の待ちが残ると
-  // 骨組みが先に流れ、記事タイトル（h1）はスクリプトで差し替えて出すことになる。
-  // そのためモバイルの LCP（h1）が 7〜10 秒に計測されていた。
+  // （トップの #737 と同じ考え方）。メタデータはストリームを始める前に解決されるので、
+  // ここで待てば、本文を書き出す時点で記事ができあがっている。
+  // なお、このフォルダには loading.tsx を置かない（#749）。置くと、データがそろっていても
+  // 骨組みが必ず先に流れ、記事（h1）は隠し要素からスクリプトで差し替えて表示される。
+  // そのためモバイルの LCP（h1）が 7〜10 秒に計測されていた。PR Check のスモークテストで確かめている。
   // getList と renderArticleHtml は React の cache() 付きなので、本文側では計算し直さない。
   // 失敗はここでは握りつぶし、本文側の扱い（error.tsx など）に任せる
   await Promise.all([
@@ -327,10 +327,6 @@ const getOGPData = cache(fetchOGPData);
  * 記事本文（Markdown）から表示用の HTML を作る。リンクカードの OGP 取得も含む。
  *
  * generateMetadata で先に呼んで待ち、本文側は同じ結果を受け取るだけにする（#749）。
- * データを先にそろえるだけでは、本文側の Markdown の変換と OGP の待ちが
- * ストリームの開始に間に合わず、loading.tsx の骨組みが先に流れていた。
- * そのあいだ記事（h1 を含む）は隠し要素に入り、スクリプトで差し替えて表示していたので、
- * モバイルの LCP が 7〜10 秒に計測されていた。
  * React の cache() は同じリクエストの中で結果を共有する（引数の文字列が同じなら同じ結果）。
  */
 const renderArticleHtml = cache(async (body: string): Promise<string> => {
