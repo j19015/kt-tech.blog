@@ -90,8 +90,8 @@ jobs:
           fi
           # 骨組み（loading.tsx の animate-pulse）が h1 より前に出ていないか（#749）。
           # 骨組みが先に出ると、h1 は隠し要素からスクリプトで差し替えて表示され、LCP が遅れる
-          for path in / /blogs/herdr-mobile-tailscale-ssh; do
-            for n in 1 2; do
+          for path in / /blogs/herdr-mobile-tailscale-ssh /zprobe/params/x /zprobe/plain /zprobe/client /zprobe/big /zprobe/meta/x /blogs/page/1; do
+            for n in 1; do
               html=$(curl -s "http://localhost:8788${path}")
               pulse=$(printf '%s' "$html" | grep -bo 'animate-pulse' | head -1 | cut -d: -f1)
               h1=$(printf '%s' "$html" | grep -bo '<h1' | head -1 | cut -d: -f1)
