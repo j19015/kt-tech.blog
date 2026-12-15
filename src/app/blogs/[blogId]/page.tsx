@@ -147,17 +147,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const rawHtml = md.render(cleanBody);
   const text = stripHtml(rawHtml);
 
-  // 本文が使うデータ（記事一覧とリンクカードの OGP）も、ここで先にそろえる（トップの #737 と同じ）。
-  // メタデータはストリームを始める前に解決されるので、ここで待てば本文を書き出す時点で
-  // データがそろい、loading.tsx の骨組みを出さずに記事をそのまま返せる。
-  // 以前は骨組みを先に描き、記事タイトル（h1）は隠し要素から差し替えて出していた。
-  // 差し替えはスクリプトで行うため、モバイルの LCP（h1）が 7.8〜10 秒に計測されていた。
-  // getList と OGP は React の cache() 付きなので、本文側で読み直さない。
-  // 失敗はここでは握りつぶし、本文側の扱い（error.tsx やリンクだけのカード）に任せる。
-  // カードの候補は本文側と同じ正規表現で拾う。callout の中身もここでは段落になるので漏れない
+  // 本文が使うデータ（記事一覧と、リンクカードの OGP を含む本文の HTML）も、ここで先にそろえる
+  // （トップの #737 と同じ考え方、#749）。メタデータはストリームを始める前に解決されるので、
+  // ここで待てば本文を書き出す時点で記事ができあがっていて、loading.tsx の骨組みを出さずに
+  // 記事をそのまま返せる。データだけ先に読んでも、本文側の変換と OGP の待ちが残ると
+  // 骨組みが先に流れ、記事タイトル（h1）はスクリプトで差し替えて出すことになる。
+  // そのためモバイルの LCP（h1）が 7〜10 秒に計測されていた。
+  // getList と renderArticleHtml は React の cache() 付きなので、本文側では計算し直さない。
+  // 失敗はここでは握りつぶし、本文側の扱い（error.tsx など）に任せる
   await Promise.all([
     getList().catch(() => undefined),
-    ...cardLinksOf(rawHtml).map((href) => getOGPData(href)),
+    renderArticleHtml(blog.body).catch(() => undefined),
   ]);
 
   // 説明文の優先順位は OGP Description → 要約 → 本文の先頭。
@@ -323,54 +323,23 @@ async function fetchOGPData(url: string) {
 // generateMetadata と本文で同じリンクを二度取りに行かないよう、リクエスト内で共有する
 const getOGPData = cache(fetchOGPData);
 
-export default async function StaticDetailPage({
-  params,
-}: {
-  params: Promise<{ blogId: string }>;
-}) {
-  const { blogId } = await params;
-  const [blog, { contents }] = await Promise.all([
-    // 「記事が無い」ときだけ null にして notFound() へ。Notion のエラー（429 など）まで
-    // 「見つかりません」にすると、実在する記事がその内容で CDN に載ってしまう（#570）。
-    // エラーは投げ直して error.tsx の「一時的な問題」を出す
-    getDetail(blogId).catch((error: unknown) => {
-      if (error instanceof Error && error.message.startsWith('Blog not found: ')) return null;
-      throw error;
-    }),
-    getList().catch(() => ({ contents: [] as Blog[], totalCount: 0, offset: 0, limit: 0 })),
-  ]);
-  if (!blog) notFound();
-  // 通常は generateMetadata 側で 308 を返している。ここは念のための保険
-  if (!isCanonicalId(blogId, blog.id)) permanentRedirect(`/blogs/${encodeURIComponent(blog.id)}`);
-
-  // 前後記事・関連記事はPF記事を除いた一覧から選ぶ。
-  // 一覧に出ていない記事へ飛ばされると導線が破綻するため。
-  const navPosts = contents.filter(isPublic);
-
-  // 連載。連載名と順序は Notion のプロパティで持つので、新しい保存先は増やしていない。
-  const seriesContext = findSeriesOf(navPosts, blog);
-
-  // 関連記事。タグの希少性で重み付けし、同じ連載を最優先する。
-  // ただし連載の記事は記事末の SeriesCarousel で全部見せているので、候補から外す。
-  // 連載は他の何より高い重み付けなので、外さないと関連記事の3枠が
-  // カルーセルと同じ記事で埋まり、同じものが上下に2回並ぶ。
-  const related = relatedPosts(
-    navPosts,
-    blog,
-    3,
-    seriesContext ? new Set(seriesContext.series.posts.map((p) => p.id)) : undefined
-  );
-
-  // 前後記事は連載内 → 同カテゴリ内 → 全体、の順で範囲を決める。
-  // 全記事の公開日順だと React の記事の「次」が無関係なインフラ記事になる。
-  const navScope = navigationScope(navPosts, blog);
-  
+/**
+ * 記事本文（Markdown）から表示用の HTML を作る。リンクカードの OGP 取得も含む。
+ *
+ * generateMetadata で先に呼んで待ち、本文側は同じ結果を受け取るだけにする（#749）。
+ * データを先にそろえるだけでは、本文側の Markdown の変換と OGP の待ちが
+ * ストリームの開始に間に合わず、loading.tsx の骨組みが先に流れていた。
+ * そのあいだ記事（h1 を含む）は隠し要素に入り、スクリプトで差し替えて表示していたので、
+ * モバイルの LCP が 7〜10 秒に計測されていた。
+ * React の cache() は同じリクエストの中で結果を共有する（引数の文字列が同じなら同じ結果）。
+ */
+const renderArticleHtml = cache(async (body: string): Promise<string> => {
   // calloutマーカーをプレースホルダーに変換（markdownToHtmlに通す前）
   // 前後を %% で囲うのは、CALLOUT1 が CALLOUT10 の先頭にマッチして
   // 11個目以降のcalloutが壊れるのを防ぐため
   const calloutMap = new Map<string, { icon: string; color: string; text: string }>();
   let calloutIndex = 0;
-  const bodyPreprocessed = blog.body.replace(
+  const bodyPreprocessed = body.replace(
     /:::callout\{icon="([^"]*)" color="([^"]*)"\}\n([\s\S]*?)\n:::/g,
     (_, icon, color, text) => {
       const placeholder = `%%CALLOUT${calloutIndex++}%%`;
@@ -498,6 +467,54 @@ export default async function StaticDetailPage({
       : '';
     return `<div class="link-card${thumbnail ? '' : ' link-card--no-image'}"><a href="${safeHref}" target="_blank" rel="noopener noreferrer"><div class="link-card-body"><div class="link-card-info"><div class="link-card-title">${title}</div>${description}<div class="link-card-url"><img src="${favicon}" alt="" class="link-card-favicon" width="14" height="14" loading="lazy" decoding="async" /><span>${escapeHtml(hostname)}</span></div></div>${thumbnail}</div></a></div>`;
   });
+
+  return processedHtml;
+});
+
+export default async function StaticDetailPage({
+  params,
+}: {
+  params: Promise<{ blogId: string }>;
+}) {
+  const { blogId } = await params;
+  const [blog, { contents }] = await Promise.all([
+    // 「記事が無い」ときだけ null にして notFound() へ。Notion のエラー（429 など）まで
+    // 「見つかりません」にすると、実在する記事がその内容で CDN に載ってしまう（#570）。
+    // エラーは投げ直して error.tsx の「一時的な問題」を出す
+    getDetail(blogId).catch((error: unknown) => {
+      if (error instanceof Error && error.message.startsWith('Blog not found: ')) return null;
+      throw error;
+    }),
+    getList().catch(() => ({ contents: [] as Blog[], totalCount: 0, offset: 0, limit: 0 })),
+  ]);
+  if (!blog) notFound();
+  // 通常は generateMetadata 側で 308 を返している。ここは念のための保険
+  if (!isCanonicalId(blogId, blog.id)) permanentRedirect(`/blogs/${encodeURIComponent(blog.id)}`);
+
+  // 前後記事・関連記事はPF記事を除いた一覧から選ぶ。
+  // 一覧に出ていない記事へ飛ばされると導線が破綻するため。
+  const navPosts = contents.filter(isPublic);
+
+  // 連載。連載名と順序は Notion のプロパティで持つので、新しい保存先は増やしていない。
+  const seriesContext = findSeriesOf(navPosts, blog);
+
+  // 関連記事。タグの希少性で重み付けし、同じ連載を最優先する。
+  // ただし連載の記事は記事末の SeriesCarousel で全部見せているので、候補から外す。
+  // 連載は他の何より高い重み付けなので、外さないと関連記事の3枠が
+  // カルーセルと同じ記事で埋まり、同じものが上下に2回並ぶ。
+  const related = relatedPosts(
+    navPosts,
+    blog,
+    3,
+    seriesContext ? new Set(seriesContext.series.posts.map((p) => p.id)) : undefined
+  );
+
+  // 前後記事は連載内 → 同カテゴリ内 → 全体、の順で範囲を決める。
+  // 全記事の公開日順だと React の記事の「次」が無関係なインフラ記事になる。
+  const navScope = navigationScope(navPosts, blog);
+  
+  // 本文の HTML は generateMetadata で先に作ってある（renderArticleHtml は cache() 付き）
+  const processedHtml = await renderArticleHtml(blog.body);
 
   // 目次生成（正規表現ベース）
   const toc = extractHeadings(processedHtml);
