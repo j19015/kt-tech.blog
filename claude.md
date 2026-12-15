@@ -64,7 +64,7 @@ kt-tech.blog/
 │   │   ├── layout.tsx         # ルートレイアウト
 │   │   ├── page.tsx           # ホームページ
 │   │   ├── blogs/
-│   │   │   ├── [blogId]/      # ブログ詳細（force-dynamic + loading.tsx）
+│   │   │   ├── [blogId]/      # ブログ詳細（force-dynamic。loading.tsx は置かない #749）
 │   │   │   └── page/[pageId]/ # ページネーション（force-dynamic + loading.tsx）
 │   │   ├── categories/        # カテゴリ別記事（force-dynamic + loading.tsx）
 │   │   ├── tags/              # タグ別記事（force-dynamic + loading.tsx）
