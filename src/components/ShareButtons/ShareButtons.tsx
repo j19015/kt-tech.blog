@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Link2, Check, Share2 } from 'lucide-react';
 import { Facebook, Linkedin } from '@/components/icons/BrandIcons';
 
@@ -26,13 +26,24 @@ const BlueskyIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
+const noopSubscribe = () => () => {};
+
 const btnBase = 'w-10 h-10 flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 transition-colors';
 
 export const ShareButtons = ({ title, url }: ShareButtonsProps) => {
   const [copied, setCopied] = useState(false);
-  const [canShare] = useState(() => typeof navigator !== 'undefined' && !!navigator.share);
+  // 端末の共有ボタンは、サーバーでは出さず水和のあとに足す。
+  // 以前は useState の初期値で navigator を読んでいたので、共有に対応した端末（Android の Chrome など）では
+  // サーバーの HTML とボタンの数が合わず、水和エラー（React #418）になっていた
+  const canShare = useSyncExternalStore(
+    noopSubscribe,
+    () => typeof navigator.share === 'function',
+    () => false
+  );
 
-  const shareUrl = typeof window !== 'undefined' ? window.location.href : url;
+  // 共有する URL は正規の URL（props の url）にする。window.location.href を描画中に読むと、
+  // サーバーとブラウザで href が食い違ううえ、?utm_ などの付いた URL がそのまま広まる
+  const shareUrl = url;
   const encodedUrl = encodeURIComponent(shareUrl);
   const encodedTitle = encodeURIComponent(title);
 

@@ -75,7 +75,10 @@ export const RelatedPosts = ({ posts, currentPostId }: RelatedPostsProps) => {
                   {new Date(post.createdAt).toLocaleDateString('ja-JP', {
                     year: 'numeric',
                     month: 'short',
-                    day: 'numeric'
+                    day: 'numeric',
+                    // Worker は UTC、読者のブラウザは日本時間で描くので、指定しないと
+                    // 夜に公開した記事の日付がサーバーとブラウザで1日ずれ、水和エラー（React #418）になる
+                    timeZone: 'Asia/Tokyo',
                   })}
                 </time>
               </div>
