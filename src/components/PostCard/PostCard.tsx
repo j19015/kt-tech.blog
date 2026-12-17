@@ -27,6 +27,12 @@ const timeAgo = (date: string) => {
   return `${Math.floor(days / 365)}年前`;
 };
 
+/** 更新日の表示。「今日に更新」は不自然なので、今日と昨日だけ言い方を変える */
+const updatedAgo = (date: string) => {
+  const ago = timeAgo(date);
+  return ago === '今日' || ago === '昨日' ? `${ago}更新` : `${ago}に更新`;
+};
+
 /** キーワードに一致した箇所を目立たせる */
 export const HighlightText = ({ text, terms }: { text: string; terms?: string[] }) => {
   if (!terms || terms.length === 0) return <>{text}</>;
@@ -63,10 +69,18 @@ type Props = {
   priority?: boolean;
   /** アイキャッチに重ねる語。一覧側で `pickEyecatchLabels` を使って決める */
   label?: string;
+  /**
+   * カードに出す日付。既定は公開日。
+   * トップの「最近更新された記事」では 'updated' を渡し、更新日を出す。
+   * 公開日のままだと、12/10 に更新した記事が「11ヶ月前」と出て、欄の名前と食い違っていた（#755）
+   */
+  dateMode?: 'published' | 'updated';
 };
 
-export const PostCard = ({ blog, terms, footer, priority = false, label }: Props) => {
+export const PostCard = ({ blog, terms, footer, priority = false, label, dateMode = 'published' }: Props) => {
   const badge = getArticleBadge(blog);
+  const showUpdated = dateMode === 'updated' && Boolean(blog.updatedAt);
+  const shownDate = showUpdated ? blog.updatedAt : blog.createdAt;
 
   return (
     <article className='group'>
@@ -133,8 +147,8 @@ export const PostCard = ({ blog, terms, footer, priority = false, label }: Props
               {/* 相対表記だと「いつの記事か」が直感的に分かる。技術記事は鮮度が重要 */}
               <time
                 className='whitespace-nowrap'
-                dateTime={blog.createdAt}
-                title={new Date(blog.createdAt).toLocaleDateString('ja-JP', {
+                dateTime={shownDate}
+                title={new Date(shownDate).toLocaleDateString('ja-JP', {
                   year: 'numeric',
                   month: 'long',
                   day: 'numeric',
@@ -144,7 +158,7 @@ export const PostCard = ({ blog, terms, footer, priority = false, label }: Props
                    ブラウザの計算が食い違っても水和エラー（React #418）にしない。表示はサーバーの文字のまま */
                 suppressHydrationWarning
               >
-                {timeAgo(blog.createdAt)}
+                {showUpdated ? updatedAgo(shownDate) : timeAgo(shownDate)}
               </time>
               {blog.category && (
                 <>
