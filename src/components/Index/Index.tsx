@@ -18,7 +18,11 @@ import { pickEyecatchLabels } from '../PostCard/EyecatchLabel';
  *   ここを増やしすぎると eager な画像が CSS やフォントと帯域を奪い合い、
  *   トップの FCP が 1.3s → 5.9s に落ちた。
  */
-export const Index = ({ contents, priorityCount = 0 }: BlogProps & { priorityCount?: number }) => {
+export const Index = ({
+  contents,
+  priorityCount = 0,
+  dateMode,
+}: BlogProps & { priorityCount?: number; dateMode?: 'published' | 'updated' }) => {
   const labels = pickEyecatchLabels(contents);
 
   return (
@@ -31,10 +35,10 @@ export const Index = ({ contents, priorityCount = 0 }: BlogProps & { priorityCou
         */}
         {contents.map((blog, index) =>
           index < priorityCount ? (
-            <PostCard key={blog.id} blog={blog} label={labels.get(blog.id)} priority />
+            <PostCard key={blog.id} blog={blog} label={labels.get(blog.id)} dateMode={dateMode} priority />
           ) : (
             <FadeIn key={blog.id}>
-              <PostCard blog={blog} label={labels.get(blog.id)} />
+              <PostCard blog={blog} label={labels.get(blog.id)} dateMode={dateMode} />
             </FadeIn>
           )
         )}

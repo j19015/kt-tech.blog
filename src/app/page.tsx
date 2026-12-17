@@ -210,7 +210,7 @@ export default async function StaticPage() {
         {recentlyUpdated.length > 0 && (
           <section className='mb-12'>
             <h2 className='text-lg font-bold text-slate-900 dark:text-slate-100 mb-6'>最近更新された記事</h2>
-            <Index contents={recentlyUpdated} />
+            <Index contents={recentlyUpdated} dateMode='updated' />
           </section>
         )}
 
