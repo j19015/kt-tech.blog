@@ -543,3 +543,12 @@ body {
   text-wrap: pretty;
   word-break: auto-phrase;
 }
+
+/* スマホの記事ページでは、右下のボタンを目次の1つにまとめる（#759）。
+   目次のボタン（data-fab-merged）がある間は、layout の「トップへ戻る」を隠す。
+   先頭へ戻る操作は目次のパネルの下にある。PC 幅は余白に収まるので今までどおり出す。 */
+@media (max-width: 1023.98px) {
+  body:has([data-fab-merged]) .fab-scroll-top {
+    display: none;
+  }
+}

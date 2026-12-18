@@ -276,6 +276,28 @@ md.renderer.rules.fence = (tokens, idx) => `${renderFence(tokens[idx].info || ''
 // 情報文字列を持てないので言語なし扱い。
 md.renderer.rules.code_block = (tokens, idx) => `${renderFence('', tokens[idx].content)}\n`;
 /**
+ * インラインコード（#760）。
+ *
+ * ブラウザはハイフンの後ろで改行してよいとみなすので、`gh auth login --web` が
+ * 「-」と「-web」に分かれて2行にまたがっていた。空白で区切った語のうち、ハイフンを含む短いものを
+ * `.code-word`（white-space: nowrap）で包み、語の途中では折り返さず空白でだけ折り返す。
+ * 長い語（パスや URL）まで包むとスマホで横にはみ出すので、CODE_WORD_MAX 文字を超える語は包まない。
+ * 中身の文字は変えないので、コピーした結果は今までと同じ。
+ */
+const CODE_WORD_MAX = 24;
+md.renderer.rules.code_inline = (tokens, idx, _options, _env, self) => {
+  const token = tokens[idx];
+  const body = token.content
+    .split(/(\s+)/)
+    .map((part) => {
+      if (part === '' || /^\s+$/.test(part)) return escapeHtml(part);
+      if (part.length > CODE_WORD_MAX || !/[-‐]/.test(part)) return escapeHtml(part);
+      return `<span class="code-word">${escapeHtml(part)}</span>`;
+    })
+    .join('');
+  return `<code${self.renderAttrs(token)}>${body}</code>`;
+};
+/**
  * 見出しの id を作る。
  *
  * 以前は `encodeURIComponent` していたため、日本語の見出しが

@@ -866,8 +866,11 @@ export default async function StaticDetailPage({
               />
             )}
             <RelatedPosts posts={related} currentPostId={blogId} />
-          <FloatingTocButton toc={toc} />
-          <FloatingShareButton title={blog.title} url={`${process.env.SITE_URL}/blogs/${blog.id}`} />
+          {/* スマホの右下ボタン。目次があれば目次の1つにまとめ、共有と先頭へ戻るはそのパネルに置く（#759） */}
+          <FloatingTocButton toc={toc} title={blog.title} url={`${process.env.SITE_URL}/blogs/${blog.id}`} />
+          {toc.length === 0 && (
+            <FloatingShareButton title={blog.title} url={`${process.env.SITE_URL}/blogs/${blog.id}`} />
+          )}
           </article>
         </div>
         {/* 目次は視覚的には右、DOM順では本文のあと。
