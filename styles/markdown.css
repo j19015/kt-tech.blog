@@ -1256,3 +1256,12 @@
 .znc .figure .fig-s-accent {
   stroke: var(--fig-accent);
 }
+
+/* インラインコードの折り返し（#760）
+   `gh auth login --web` が「-」と「-web」に分かれて2行にまたがっていた。
+   ブラウザはハイフンの後ろで改行してよいとみなすため。
+   code_inline の描画で、ハイフンを含む短い語を .code-word で包み、語の途中では折り返さない。
+   長いパスや URL は包まないので、今までどおり途中で折り返して横にはみ出さない。 */
+.znc code .code-word {
+  white-space: nowrap;
+}
