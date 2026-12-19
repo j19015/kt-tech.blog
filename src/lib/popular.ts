@@ -8,21 +8,27 @@ import type { Blog } from '../../libs/notion';
  * 初めて来た人が「まず何を読めばいいか」「この人は何に詳しいか」を判断できるよう、
  * 実際によく読まれている記事を固定で出す。
  *
- * 出どころ: Search Console の過去3か月（2026-08-28〜11-27）のページ別クリック数。
- *   1. terminal-multiplexer-for-coding-agents        549 クリック
- *   2. claude-code-per-project-account-config-dir     274 クリック
- *   3. claude-code-remote-control-reliability-update  189 クリック
- *   4. wsl-devbox-4-orca  連載「自宅WSL開発機」の入口として伸びている（#595）
+ * 出どころ: Cloudflare Web Analytics の直近28日（2026-11-21〜12-18）で、
+ * 参照元が Google のページビューが多い順（#764）。
+ *   1. wsl-devbox-4-orca                           約70
+ *   2. herdr-app-mod-file-preview                  約70
+ *   3. terminal-multiplexer-for-coding-agents      約60
+ *   4. claude-code-per-project-account-config-dir  約50
+ * 12/10〜16 の Search Console のクリック上位も、Orca の WSL と herdr の記事だった。
+ * 全体のページビューで数えると、この一覧から飛ぶ人も入って今の並びが有利になるので、
+ * 検索から来た人だけで数えている。About には上の3本が出る。
  *
- * 月に1回くらい Search Console を見て入れ替える。
+ * 前回（#593）は Search Console の 2026-08-28〜11-27 のクリック数で決めた。
+ *
+ * 月に1回くらい Search Console か Cloudflare Web Analytics を見て入れ替える。
  * 将来は Notion に `Featured` のようなプロパティを足して、記事側で選べるようにしてもよい。
  * 非公開になった記事や slug を変えた記事は、一覧に見つからないので自動で出なくなる。
  */
 export const POPULAR_SLUGS = [
+  'wsl-devbox-4-orca',
+  'herdr-app-mod-file-preview',
   'terminal-multiplexer-for-coding-agents',
   'claude-code-per-project-account-config-dir',
-  'claude-code-remote-control-reliability-update',
-  'wsl-devbox-4-orca',
 ] as const;
 
 /** 公開中の記事一覧から、POPULAR_SLUGS の順に記事を拾う */
