@@ -25,6 +25,8 @@ export const AUTHOR_PROFILES = {
   github: 'https://github.com/j19015',
   x: `https://x.com/${AUTHOR_X_HANDLE}`,
   qiita: 'https://qiita.com/takakou',
+  /** 職務経歴と作ったものをまとめたポートフォリオサイト（j19015/kt-portfolio-site） */
+  portfolio: 'https://me.kt-tech.blog',
 } as const;
 
 /** JSON-LD の Person。どのページでも同じ @id・url・sameAs を出す */
@@ -33,5 +35,5 @@ export const authorJsonLd = () => ({
   '@id': AUTHOR_ID,
   name: AUTHOR_NAME,
   url: AUTHOR_URL,
-  sameAs: [AUTHOR_PROFILES.github, AUTHOR_PROFILES.x, AUTHOR_PROFILES.qiita],
+  sameAs: [AUTHOR_PROFILES.github, AUTHOR_PROFILES.x, AUTHOR_PROFILES.qiita, AUTHOR_PROFILES.portfolio],
 });

@@ -37,6 +37,7 @@ import {
 } from 'react-icons/si';
 import { FaAws } from 'react-icons/fa';
 import { VscVscode, VscAzure } from 'react-icons/vsc';
+import { Globe } from 'lucide-react';
 import { StickyTableOfContents } from '@/components/TableOfContents/StickyTableOfContents';
 import type { TocItem } from '@/lib/toc';
 
@@ -366,6 +367,11 @@ export default async function About() {
             <Link href={AUTHOR_PROFILES.qiita} target='_blank' rel='noopener noreferrer' className={socialLinkClass}>
               <SiQiita className='h-4 w-4' />
               Qiita
+            </Link>
+            {/* 経歴と作ったものの詳しい版。About から1回でたどれるようにする（#763） */}
+            <Link href={AUTHOR_PROFILES.portfolio} target='_blank' rel='noopener noreferrer' className={socialLinkClass}>
+              <Globe aria-hidden className='h-4 w-4' />
+              ポートフォリオ
             </Link>
           </div>
         </header>
