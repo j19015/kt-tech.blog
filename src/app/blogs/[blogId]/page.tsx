@@ -132,7 +132,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return null;
   });
   if (!blog) {
-    return { title: '記事が見つかりません', robots: { index: false, follow: false } };
+    // kt:status は worker/index.js が探す目印。ステータスを 503 に直し、キャッシュに載せない（#768）
+    return { title: '記事が見つかりません', robots: { index: false, follow: false }, other: { 'kt:status': '503' } };
   }
   // Slug のある記事をページID（/blogs/329a0ffb...）で開いたら Slug の URL に寄せる。
   // 以前はどちらも 200 で、canonical も開いた URL を指していたので、

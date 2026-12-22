@@ -26,11 +26,15 @@
   "workers_dev": true,
   // Worker の応答を Worker の手前でキャッシュする（Workers Caching）。
   // Pages ではゾーンの Cache Rule（7日）が効いていたが、Worker の応答にはゾーンの
-  // Cache Rule が効かない。鮮度は next.config.js の Cache-Control（s-maxage）で決まる。
-  // 期限が切れると stale を返さず、Worker の描画を待ってから返す（EXPIRED。#686）。
-  // キャッシュのキーに Worker のバージョンが入るので、デプロイのたびに作り直される
+  // Cache Rule が効かない。鮮度は worker/index.js が付ける Cloudflare-CDN-Cache-Control で決まる。
+  //
+  // 既定ではキャッシュのキーに Worker のバージョンが入り、デプロイのたびに空になる。
+  // キャッシュは拠点ごとにあり、GitHub Actions（アメリカ）からのウォームは日本の拠点にほとんど届かない。
+  // そのため、デプロイ後に各記事を日本で最初に開いた読者が、毎回描画を待っていた（#768）。
+  // cross_version_cache でデプロイ後も前のページを使い、古くなった分は裏で描き直す
   "cache": {
-    "enabled": true
+    "enabled": true,
+    "cross_version_cache": true
   },
   "observability": {
     "enabled": true

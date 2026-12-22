@@ -20,7 +20,7 @@ kt-tech.blogは、Next.js 16とTypeScriptで構築された技術ブログサイ
 ### デプロイ・インフラ
 - **Cloudflare Workers** (`@opennextjs/cloudflare`。設定は `wrangler.jsonc` と `open-next.config.ts`)
 - **Cloudflare R2** — 画像ホスティング（eyecatch等）
-- **Workers Caching** — Worker の応答を `s-maxage` に従ってキャッシュ（トップ・記事一覧1時間、記事・カテゴリ・タグ・アーカイブ1日）
+- **Workers Caching** — Worker の応答をキャッシュ。5分より古いページはそのまま返し、裏で描き直す（7日まで）
 - **GitHub Actions** — CI/CD（ビルド→デプロイ→キャッシュパージ→ウォーム）
 - **`dynamic = 'force-dynamic'`** — Notion から読むルートはリクエストのたびに描画する（`runtime = 'edge'` は OpenNext 非対応なので使わない）
 
@@ -32,7 +32,7 @@ kt-tech.blogは、Next.js 16とTypeScriptで構築された技術ブログサイ
 ## 重要な制約事項
 
 ### Cloudflare Workers（OpenNext）
-- **ISR (`revalidate`) と `generateStaticParams()` は使わない** — 鮮度は CDN の `s-maxage` で決める
+- **ISR (`revalidate`) と `generateStaticParams()` は使わない** — 鮮度は Workers Caching で決める
 - Notion から読むルートには `export const dynamic = 'force-dynamic'` を設定すること（無いとビルド時の内容が焼き込まれる）
 - `export const runtime = 'edge'` は OpenNext が対応していないので付けない
 - ファイルシステムに依存する Node.js API（`fs` など）は使えない
@@ -50,9 +50,12 @@ kt-tech.blogは、Next.js 16とTypeScriptで構築された技術ブログサイ
 - SlugはNotionのSlugプロパティで管理
 
 ### キャッシュ戦略
-- Workers Caching: 鮮度は `next.config.js` の `s-maxage`（トップ・記事一覧1時間、記事・カテゴリ・タグ・アーカイブ1日）。キーに Worker のバージョンが入るので、デプロイで作り直される。期限切れは stale を返さず、描画が終わるまで待たせる（EXPIRED、#686）
+- Workers Caching: 5分より古いページはそのまま返し、裏で描き直す（7日まで）。期限は `worker/index.js` が `Cloudflare-CDN-Cache-Control` で付ける。`next.config.js` の `s-maxage` は「共有キャッシュに載せてよい」の印
+  - `Cache-Control` の `s-maxage` のままだと stale を返さず、描画が終わるまで読者を待たせる（EXPIRED、#686）
+  - `cross_version_cache` でデプロイ後もキャッシュを使い続ける。本番の見た目を確かめるときは、毎回違うクエリ（`?check=1` など）を付けると新しいビルドのページが出る（#768）
+  - ゾーンのパージ（API・ダッシュボード）は Workers Caching に効かない
 - ゾーンの Cache Rule（7日）は Pages 時代のもので、Worker の応答には効かない
-- デプロイ時に全キャッシュパージ→全ページウォーム（CI/CDで自動実行）
+- デプロイ時にゾーンのキャッシュ（画像など）を全パージ→全ページを一度開く（CI/CDで自動実行。新しくなるのは GitHub Actions に近い拠点だけ）
 - 前のビルドの `/_next/static/` のファイルは、配信をやめてから30日はデプロイのたびに足して上げ続ける（`scripts/retain-static-assets.mjs`、一覧は本番の `/static-history.json`。#733）
 
 ## ディレクトリ構造

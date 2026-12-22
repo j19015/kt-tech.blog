@@ -13,8 +13,8 @@ Notion で書いた記事を、Next.js 16 を OpenNext でビルドし、Cloudfl
 
 | 流れ | 内容 |
 |---|---|
-| 配信 | 読者のリクエストはまず Worker の手前のキャッシュ（Workers Caching）に届く。鮮度は `next.config.js` の `s-maxage` で決まる。トップと記事一覧は 1 時間、記事・カテゴリ・タグ・アーカイブは 1 日 |
-| 描画 | キャッシュミス時だけ、Cloudflare Workers 上の Next.js 16（OpenNext でビルド）が Notion REST API を叩いてページを組み立てる |
+| 配信 | 読者のリクエストはまず Worker の手前のキャッシュ（Workers Caching）に届く。5 分より古いページは、いったんそのまま返し、裏で描き直す（7 日まで。`worker/index.js`）。デプロイしてもキャッシュは空にならない |
+| 描画 | キャッシュに無いときと、古くなったページを描き直すときだけ、Cloudflare Workers 上の Next.js 16（OpenNext でビルド）が Notion REST API を叩いてページを組み立てる |
 | 執筆 | 記事は Notion のデータベースに書く。`Status` が `Published` のものだけ公開される |
 | 画像 | アイキャッチは Gemini で生成 → WebP に変換 → Cloudflare R2 に置いて直接配信。Notion にアップロードした本文画像は署名 URL が 1 時間で切れるので、`/api/notion-image/[blockId]` 経由で都度取り直す |
 | 「参考になった」 | 記事の HTML はキャッシュに置いたまま、件数だけをブラウザから `/api/reactions/[slug]` に取りに行く。件数は Cloudflare D1 に持ち、GET は Worker の Cache API で 60 秒キャッシュする（Pages で配信していたころ、`/api/` の応答が CDN に載らなかったため。#570）。押したとき（POST）は Turnstile のトークンをサーバー側で検証してから加算する |
@@ -30,7 +30,7 @@ Notion で書いた記事を、Next.js 16 を OpenNext でビルドし、Cloudfl
 | CMS | Notion REST API（`libs/notion.ts` で直接 `fetch`。SDK は使っていない） |
 | 本文レンダリング | markdown-it, highlight.js, KaTeX, Mermaid |
 | ホスティング | Cloudflare Workers（[OpenNext](https://opennext.js.org/cloudflare) の `@opennextjs/cloudflare`） |
-| キャッシュ | Workers Caching（鮮度は `s-maxage`） |
+| キャッシュ | Workers Caching（鮮度は `Cloudflare-CDN-Cache-Control`） |
 | 画像 | Cloudflare R2 (WebP), Gemini（アイキャッチ生成） |
 | DB | Cloudflare D1（「参考になった」の件数のみ） |
 | bot 対策 | Cloudflare Turnstile |
@@ -118,18 +118,19 @@ gh workflow run deploy.yml
 
 1. `opennextjs-cloudflare build` でビルド
 2. `opennextjs-cloudflare deploy` で Cloudflare Workers にデプロイ（実行時に使う秘密の値も GitHub Secrets から Worker の Secret に入れる）
-3. ゾーンのキャッシュを全パージする。Worker の応答のキャッシュは、キーに Worker のバージョンが入るのでデプロイで作り直される
-4. トップ・一覧・公開中の全記事を叩いてキャッシュをウォーム
+3. ゾーンのキャッシュ（画像など）を全パージする。Worker の応答のキャッシュ（Workers Caching）はゾーンのパージでは消えず、デプロイ後も前のページを使う
+4. トップ・一覧・公開中の全記事を開き、GitHub Actions に近い拠点のページを描き直す
 5. 検索エンジンにサイトマップを通知
 
 PR では [`pr-check.yml`](.github/workflows/pr-check.yml) が lint とビルドを確認する。
 
 > [!NOTE]
-> Notion での編集は、デプロイしなくても最大 1 日と 15 分ほどで反映される。
-> Worker の記事キャッシュ（本文 15 分）と、Workers Caching の `s-maxage`（記事 1 日）が切れたときに読み直すため。
-> 新しい記事がトップと記事一覧に出るまでは最大 1 時間 5 分ほど。
-> 期限を長めにしているのは、期限切れのあとの最初の読者が描画（0.1〜2.8 秒）を待つため（#686）。
-> すぐ出したいときはデプロイする。記事キャッシュのキーにはビルドごとの ID が入るので、編集直後にデプロイしても古い本文は残らない。
+> Notion での編集は、デプロイしなくても反映される。
+> Worker の記事キャッシュ（一覧 5 分、本文 15 分）が切れたあとに誰かがページを開くと、裏で描き直し、その次に開いた人から新しいページになる。
+> 描き直しは拠点ごとに起きる。しばらく開かれていないページは、最初の 1 回だけ前の内容が出る（#768）。
+> デプロイの直後も同じで、最初の 1 回は前のページが出ることがある。数秒待って読み込み直すと新しくなる。
+> 5 分以内に開かれたページは、5 分たってから描き直される。
+> 記事キャッシュのキーにはビルドごとの ID が入るので、デプロイ後の描き直しでは編集後の本文を読む。
 >
 > 「見つかりません」のページだけはステータスを 404、キャッシュを 60 秒にしている（`worker/index.js`、#730）。
 > 公開前の記事の URL を開いても、公開に切り替えてから 1 分ほど待てば見られる（記事一覧のキャッシュが古いと最大 5 分）。
@@ -264,7 +265,7 @@ env.d.ts           CloudflareEnv（D1 バインディングなど）の型
 ## 開発時の制約
 
 - Notion から読むルートには `export const dynamic = 'force-dynamic'` を付ける（付けないとビルド時の内容が焼き込まれる）
-- ISR (`revalidate`) と `generateStaticParams` は使わない。鮮度は Workers Caching の `s-maxage` で決める
+- ISR (`revalidate`) と `generateStaticParams` は使わない。鮮度は Workers Caching（`worker/index.js`）で決める
 - Workers 上で動くので、`fs` などファイルシステムに依存する Node.js API は使えない
 - `runtime = 'edge'` は OpenNext が対応していないので付けない
 - 外部画像のドメインは `next.config.js` の `remotePatterns` に追加する

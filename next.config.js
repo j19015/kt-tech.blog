@@ -97,48 +97,39 @@ const nextConfig = {
       // ページの HTML は Worker の手前のキャッシュ（Workers Caching）が s-maxage の間だけ持つ。
       // ページはリクエストのたびに描画する（dynamic = 'force-dynamic'）。
       //
-      // 期限は長めにする（#686）。Workers Caching は stale-while-revalidate を使わず、
-      // 期限が切れた次のリクエストで Worker が描画し終わるまで読者を待たせる（cf-cache-status: EXPIRED）。
-      // その描画は 0.1〜2.8 秒かかった（Pages のときは 0.06〜0.2 秒）。
-      // 訪問が1日数十件なので、期限が5分〜1時間だとほとんどの訪問がこの待ちに当たる。
-      // キャッシュのキーに Worker のバージョンが入るので、デプロイすれば期限に関係なく新しくなる。
+      // Workers Caching が使う期限は、worker/index.js が下の値から作り直す（#768）。
+      // ページはどれも「5分は新しい、過ぎたら古いページをすぐ返して裏で描き直す（7日まで）」になる。
+      // s-maxage のままだと、期限が切れた次の読者が描画（0.1〜2.8 秒）を待つ（#686）。
+      // ここの s-maxage は「共有キャッシュに載せてよいページ」の印で、stale-while-revalidate はブラウザが読む。
       {
-        // トップと記事一覧は新着の反映を優先して1時間にする
         source: '/',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=3600, stale-while-revalidate=86400, max-age=0' },
+          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400, max-age=0' },
         ],
       },
       {
-        // 記事ページ。Notion で本文を直したときは、デプロイすればすぐ出る
+        // 記事ページと記事一覧
         source: '/blogs/:path*',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=86400, stale-while-revalidate=86400, max-age=0' },
-        ],
-      },
-      {
-        // 上の /blogs/:path* にも当たるが、後に書いたほうの値が使われる
-        source: '/blogs/page/:path*',
-        headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=3600, stale-while-revalidate=86400, max-age=0' },
+          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400, max-age=0' },
         ],
       },
       {
         source: '/categories/:path*',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=86400, stale-while-revalidate=86400, max-age=0' },
+          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400, max-age=0' },
         ],
       },
       {
         source: '/tags/:path*',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=86400, stale-while-revalidate=86400, max-age=0' },
+          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400, max-age=0' },
         ],
       },
       {
         source: '/archives/:path*',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=86400, stale-while-revalidate=86400, max-age=0' },
+          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400, max-age=0' },
         ],
       },
       {
@@ -156,11 +147,14 @@ const nextConfig = {
             value: [
               "default-src 'self'",
               // Next.js のインラインスクリプトと GA、「参考になった」の Turnstile。
-              // 外のスクリプトは GA（googletagmanager）と Turnstile しか読み込んでいない。
+              // コードから読む外のスクリプトは GA（googletagmanager）と Turnstile だけ。
+              // static.cloudflareinsights.com は Cloudflare Web Analytics の計測スクリプトで、
+              // コードには無く、Cloudflare が HTML を返すときに自動で差し込む（#770）。
+              // 計測の送信先は同じドメインの /cdn-cgi/rum なので、connect-src は 'self' で足りる。
               // AdSense はコードに入っていないので googlesyndication と *.google.com を外し、
               // 本番ビルドでは使わない 'unsafe-eval' も外した（#573）。
               // まだ Report-Only なので、漏れがあっても読み込みは止まらず違反の報告が届く
-              "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://challenges.cloudflare.com",
+              "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://challenges.cloudflare.com https://static.cloudflareinsights.com",
               // Tailwind とコンポーネントのインラインスタイル
               "style-src 'self' 'unsafe-inline'",
               "font-src 'self' data:",
