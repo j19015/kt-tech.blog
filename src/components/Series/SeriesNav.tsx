@@ -65,7 +65,8 @@ export const SeriesNav = ({ seriesName, seriesHref, posts, currentIndex }: Props
                     aria-current='page'
                     className='flex items-baseline gap-2 border-l-2 border-blue-500 bg-blue-50 px-4 py-1.5 text-sm font-semibold text-slate-900 dark:bg-blue-950/40 dark:text-slate-100'
                   >
-                    <span className='shrink-0 tabular-nums text-slate-500 dark:text-slate-400'>{i + 1}.</span>
+                    {/* 背景が blue-50 なので slate-500 ではコントラスト比が足りない（#769） */}
+                    <span className='shrink-0 tabular-nums text-slate-600 dark:text-slate-400'>{i + 1}.</span>
                     <span className='min-w-0'>{post.title}</span>
                   </span>
                 ) : (

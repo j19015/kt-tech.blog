@@ -109,16 +109,17 @@ jobs:
           sleep 5
         continue-on-error: true
 
-      # 記事ページを一度ずつ開き、CDN に載せておく。
-      # Notion が 429 などで失敗すると、実在する記事が「記事が見つかりません」+ noindex の
-      # HTTP 200 になり、そのまま CDN に1日載る。Google はそれを「noindex タグによって除外」に数える。
-      # 記事に noindex が付いていたら、少し待ってその URL だけパージし、開き直す
+      # 記事ページを一度ずつ開き、新しいビルドで描き直させる。
+      # Workers Caching はデプロイをまたいで前のページを使う（#768）。5分より古いページは、
+      # 1回目のアクセスで古いまま返り、裏で描き直される。キャッシュは拠点ごとなので、ここで新しくなるのは
+      # GitHub Actions に近いアメリカの拠点（Google のクローラなどが使う）。日本の拠点は読者が開いたときに新しくなる。
+      # Notion が 429 などで失敗した記事は 503 + noindex になり、キャッシュには載らない（worker/index.js）。
+      # 念のため noindex が付いていたら、少し待って開き直す。
+      # なお、ゾーンのパージは Workers Caching に効かない
       - name: Warm CDN cache
         env:
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
-          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           SITE="https://kt-tech.blog"
           for path in "/" "/blogs/page/1" "/about"; do
@@ -139,21 +140,13 @@ jobs:
             ")
           BODY=$(mktemp)
           has_noindex() { grep -q '<meta name="robots" content="noindex' "$BODY"; }
-          purge_url() {
-            curl -s -o /dev/null -X POST "https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_ZONE_ID}/purge_cache" \
-              -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
-              -H "Content-Type: application/json" \
-              -d "{\"files\":[\"$1\"]}" || true
-          }
           for slug in $SLUGS; do
             url="${SITE}/blogs/${slug}"
             curl -s -o "$BODY" -w "WARM %{http_code} %{time_starttransfer}s /blogs/${slug}\n" "$url" || true
             for attempt in 1 2 3; do
               has_noindex || break
               echo "::warning::/blogs/${slug} に noindex が付いていた（Notion の取得失敗）。待ってから開き直す (${attempt}/3)"
-              sleep 20
-              purge_url "$url"
-              sleep 3
+              sleep 25
               curl -s -o "$BODY" -w "REWARM %{http_code} %{time_starttransfer}s /blogs/${slug}\n" "$url" || true
             done
             has_noindex && echo "::error::/blogs/${slug} に noindex が付いたままです。Notion の状態を確認してください"
@@ -176,8 +169,10 @@ jobs:
       - name: Check production responds
         run: |
           failed=0
-          for path in / /robots.txt; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "https://kt-tech.blog${path}")
+          # 毎回違うクエリを付けて、いま出した Worker に描画させる。付けないと、Worker が壊れていても
+          # デプロイ前のキャッシュが 200 を返すので、異常に気づけない（#768）
+          for path in / /blogs/herdr-mobile-tailscale-ssh /robots.txt; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://kt-tech.blog${path}?deploy-check=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}")
             echo "CHECK ${code} ${path}"
             [ "$code" = "200" ] || failed=1
           done
@@ -191,6 +186,11 @@ jobs:
             echo "::error::本番の無い記事の応答が 404 + s-maxage=60 になっていません（#730）"
             failed=1
           fi
+          # 読者と同じ URL で、キャッシュの当たり方を出す（#768）。HIT / UPDATING なら待たせずに返せている
+          for path in / /blogs/herdr-mobile-tailscale-ssh; do
+            cache=$(curl -s -o /dev/null -D - "https://kt-tech.blog${path}" | tr -d '\r' | grep -iE '^(cf-cache-status|age|cf-ray):' | tr '\n' ' ')
+            echo "::notice::CACHE ${path} ${cache}"
+          done
           # 前のビルドの静的ファイルの一覧が配信されているか（#733）。止めずに件数だけ出す
           history_count=$(curl -s "https://kt-tech.blog/static-history.json" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{console.log(Object.keys(JSON.parse(d).files).length)}catch{console.log("読めない")}})')
           echo "::notice::static-history.json の件数: ${history_count}"

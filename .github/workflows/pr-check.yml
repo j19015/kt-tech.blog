@@ -71,6 +71,16 @@ jobs:
             echo "::error::無い記事の応答が 404 + s-maxage=60 になっていません（#730）。応答ヘッダー: $(printf '%s' "$nf_headers" | tr -d '\r' | tr '\n' ' ' | cut -c1-600)"
             failed=1
           fi
+          # ページに Workers Caching 向けの期限が付いているか（#768）。
+          # 無いと、期限が切れた次の読者が描画を待つ
+          for path in / /blogs/page/1 /blogs/herdr-mobile-tailscale-ssh /contact; do
+            cdn_cache=$(curl -s -o /dev/null -D - "http://localhost:8788${path}" | grep -i '^cloudflare-cdn-cache-control:' | tr -d '\r')
+            echo "::notice::SMOKE ${path} ${cdn_cache:-Cloudflare-CDN-Cache-Control なし}"
+            if ! printf '%s' "$cdn_cache" | grep -q 'max-age=300, stale-while-revalidate='; then
+              echo "::error::${path} に Cloudflare-CDN-Cache-Control がありません（#768）。worker/index.js の withCdnCacheControl を見てください"
+              failed=1
+            fi
+          done
           # 記事一覧の h1 と og:url（#741）。og:url はページで書かないとトップのままになる
           list_html=$(curl -s "http://localhost:8788/blogs/page/1")
           if ! printf '%s' "$list_html" | grep -q '<h1'; then

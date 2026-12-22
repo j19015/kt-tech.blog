@@ -195,7 +195,8 @@ export const SeriesCarousel = ({ seriesName, seriesHref, posts, currentIndex }: 
               </span>
               <time
                 dateTime={post.publishedAt}
-                className='mt-auto pt-3 text-xs text-slate-500 dark:text-slate-400'
+                // 表示中のカードは背景が blue-50。slate-500 だと文字とのコントラスト比が 4.5 に届かない（#769）
+                className={`mt-auto pt-3 text-xs dark:text-slate-400 ${isCurrent ? 'text-slate-600' : 'text-slate-500'}`}
               >
                 {post.publishedAt.slice(0, 10).replace(/-/g, '/')}
               </time>
