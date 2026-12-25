@@ -760,17 +760,17 @@
   margin: 1.75rem 0;
   border: 1px solid var(--table-border);
   border-radius: 10px;
-  /* 横スクロールできることを端の影で示す。background-attachment: local の覆いが
-     スクロール位置に応じて影を出し入れする（JS不要）。覆いの色はカードの地と揃える */
+  /* 横スクロールできることを右端の影で示す。background-attachment: local の覆いが
+     スクロール位置に応じて影を出し入れする（JS不要）。覆いの色はカードの地と揃える。
+     左側の影は、固定した1列目の右側に出す（下の :first-child::after） */
   background:
-    linear-gradient(90deg, var(--table-surface) 30%, transparent) left / 40px 100% no-repeat,
     linear-gradient(270deg, var(--table-surface) 30%, transparent) right / 40px 100% no-repeat,
-    radial-gradient(farthest-side at 0 50%, var(--table-shadow), transparent) left / 14px 100%
-      no-repeat,
     radial-gradient(farthest-side at 100% 50%, var(--table-shadow), transparent) right / 14px 100%
       no-repeat,
     var(--table-surface);
-  background-attachment: local, local, scroll, scroll, scroll;
+  background-attachment: local, scroll, scroll;
+  /* 固定した1列目の z-index を表の中に閉じ込める（サイトのヘッダーに重ねない） */
+  isolation: isolate;
 }
 .dark .znc .table-scroll {
   /* ページの地（#0f172a）より一段明るくして、表の範囲が分かるようにする */
@@ -788,7 +788,9 @@
   width: 100%;
   /* セルが潰れるより横スクロールさせたい。ラッパー側で overflow-x: auto している */
   min-width: max-content;
-  border-collapse: collapse;
+  /* collapse だと、固定した列（position: sticky）に罫線が付いてこない */
+  border-collapse: separate;
+  border-spacing: 0;
   margin: 0;
   font-size: 0.925em;
 }
@@ -824,6 +826,76 @@
 }
 .dark .znc td:first-child {
   color: var(--md-emphasis-dark);
+}
+
+/* 1列目を固定し、横に動かしてもどの行の値か分かるようにする（#774）。
+   長い1列目が画面をふさがないよう幅に上限を付け、超えた文字は折り返す。
+   表がカードに収まるときは動かないので、見た目は変わらない */
+.znc th:first-child,
+.znc td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  max-width: min(42vw, 20rem);
+  overflow-wrap: anywhere;
+}
+.znc td:first-child {
+  background: var(--table-surface, #ffffff);
+}
+.znc td:first-child .code-word {
+  white-space: normal;
+}
+
+/* 固定した列の下へほかの列が入り込んでいる間だけ、境目に影を出す。
+   scroll() は動かせない表では働かないので、収まっている表には出ない */
+.znc th:first-child:not(:last-child)::after,
+.znc td:first-child:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: -1px; /* 行の罫線の上でも影を途切れさせない */
+  left: 100%;
+  width: 10px;
+  background: linear-gradient(90deg, var(--table-shadow, transparent), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.znc tr:last-child td:first-child::after {
+  bottom: 0; /* 最後の行は罫線が無い。はみ出すと縦にも動いてしまう */
+}
+@supports (animation-timeline: scroll()) {
+  .znc th:first-child::after,
+  .znc td:first-child::after {
+    animation: table-stuck-shadow linear both;
+    animation-timeline: scroll(nearest inline);
+    animation-range: 0 24px;
+  }
+}
+/* 影を出せないブラウザでは、境目に細い線を引いておく */
+@supports not (animation-timeline: scroll()) {
+  .znc th:first-child:not(:last-child),
+  .znc td:first-child:not(:last-child) {
+    border-right: 1px solid var(--table-rule, #edf1f6);
+  }
+}
+@keyframes table-stuck-shadow {
+  to {
+    opacity: 1;
+  }
+}
+
+/* 1列目を固定した分だけ、ほかの列を見る幅が狭くなる。長い文のセルは折り返し、
+   1つのセルを読むのに何度も動かさなくて済むようにする */
+.znc th:not(:first-child),
+.znc td:not(:first-child) {
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767.98px) {
+  .znc th:not(:first-child),
+  .znc td:not(:first-child) {
+    max-width: 14rem;
+  }
 }
 
 .znc tbody tr:last-child td {

@@ -38,15 +38,22 @@ export const ArticleSummary = ({ blog }: { blog: Blog }) => {
         </>
       )}
 
+      {/* 見出しが無いと、「特にありません。…」と始まる記事で何の話か伝わらない（#775）。
+          中身には知識のほかにツールの版やアカウントも書いてあるので「環境」も入れる */}
       {blog.prerequisites && (
-        <p
-          className={`flex gap-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300 ${
-            blog.summary?.length ? 'mt-4 border-t border-blue-200 pt-3 dark:border-blue-900' : ''
-          }`}
+        <div
+          className={
+            blog.summary?.length ? 'mt-4 border-t border-blue-200 pt-3 dark:border-blue-900' : undefined
+          }
         >
-          <Info className='mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500' aria-hidden='true' />
-          <span className='min-w-0'>{blog.prerequisites}</span>
-        </p>
+          <h2 className='mb-1 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200'>
+            <Info className='h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500' aria-hidden='true' />
+            前提知識・環境
+          </h2>
+          <p className='text-xs leading-relaxed text-slate-600 dark:text-slate-300'>
+            {blog.prerequisites}
+          </p>
+        </div>
       )}
     </section>
   );
