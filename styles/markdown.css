@@ -884,13 +884,17 @@
   }
 }
 
-/* スマホでは1列目を固定した分だけ、ほかの列を見る幅が狭くなる。
-   長い文のセルを折り返し、1つのセルを読むのに何度も動かさなくて済むようにする */
+/* 1列目を固定した分だけ、ほかの列を見る幅が狭くなる。長い文のセルは折り返し、
+   1つのセルを読むのに何度も動かさなくて済むようにする */
+.znc th:not(:first-child),
+.znc td:not(:first-child) {
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 767.98px) {
   .znc th:not(:first-child),
   .znc td:not(:first-child) {
     max-width: 14rem;
-    overflow-wrap: anywhere;
   }
 }
 
