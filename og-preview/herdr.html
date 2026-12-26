@@ -24,6 +24,7 @@
     word-break: auto-phrase; overflow-wrap: anywhere; text-wrap: balance;
     line-break: strict; text-spacing-trim: trim-start;
   }
+  .keep { white-space: nowrap; }
   .main { font-weight: 800; line-height: 1.36; }
   .sub { margin-top: 22px; font-weight: 500; line-height: 1.5; color: #dbe4f0; }
   .sub:empty { display: none; }
@@ -34,10 +35,11 @@
   <img class="bg" src="https://img.kt-tech.blog/images/eyecatch/herdr-agent-state-in-practice.webp" alt="">
   <div class="veil"></div>
   <div class="site"><img src="./images/meow_koki.webp" alt=""><span>kt-tech.blog</span></div>
-  <div class="body"><div class="main">herdr を実際に使ってみる</div><div class="sub">「エージェントの状態が見える」は何ができることなのか</div></div>
+  <div class="body"><div class="main">herdr を<span class="keep">実際</span>に使ってみる</div><div class="sub">「<span class="keep">エージェント</span>の<span class="keep">状態</span>が見える」は何ができることなのか</div></div>
 </div>
 <script>
   // 入る中でいちばん大きい文字にする。主題は4行、補足は3行まで。
+  // 上のサイト名とくっつかないよう、48px の余白を残す。
   // いちばん小さい文字でも入らない長さなら、あふれた行を省略記号にする
   window.cardReady = (async () => {
     const body = document.querySelector('.body');
@@ -50,8 +52,8 @@
     await document.fonts.ready;
     if (![...document.fonts].some((f) => f.status === 'loaded')) throw new Error('フォントを読めなかった');
     const lines = (el) => (el.textContent ? Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight)) : 0);
-    const fits = () => main.offsetHeight + (sub.textContent ? sub.offsetHeight + 22 : 0) <= body.clientHeight;
-    for (let size = 76; size >= 40; size -= 4) {
+    const fits = () => main.offsetHeight + (sub.textContent ? sub.offsetHeight + 22 : 0) <= body.clientHeight - 48;
+    for (let size = 72; size >= 40; size -= 4) {
       main.style.fontSize = size + 'px';
       sub.style.fontSize = Math.max(28, Math.round(size * 0.52)) + 'px';
       if (fits() && lines(main) <= 4 && lines(sub) <= 3) return { size, clamped: false };
