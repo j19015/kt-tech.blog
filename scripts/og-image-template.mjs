@@ -1,13 +1,58 @@
-<!doctype html>
+/**
+ * 記事の OGP 画像（1200×630）の HTML（#778）。
+ *
+ * アイキャッチを背景に敷き、暗い幕を重ねて、白い文字で記事タイトルを載せる。
+ * 見た目を変えたら TEMPLATE_VERSION を上げる。上げると次のデプロイで全記事の画像を作り直す。
+ *
+ * サイト名は左上に置く。X は画像の左下にページのタイトルを重ねて出すので、下の端は空けておく。
+ */
+export const TEMPLATE_VERSION = 1;
+
+export const WIDTH = 1200;
+export const HEIGHT = 630;
+
+const escapeHtml = (s) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
+ * 改行の位置を整える。
+ * - 「全体像」「ソケット」のような漢字やカタカナの続きは、途中で折り返さない
+ * - 「webpack.cache.PackFileCacheStrategy」のような長い英字は、記号のあとと大文字の前で折り返す
+ */
+export function titleHtml(text) {
+  return text
+    .split(/([\p{Script=Han}々]{2,8}|[ァ-ヴー]{2,14}|[\w./:@-]{17,})/u)
+    .map((part, i) => {
+      if (i % 2 === 0) return escapeHtml(part);
+      if (!/^[\w./:@-]+$/.test(part)) return `<span class="keep">${part}</span>`;
+      return escapeHtml(part.replace(/([./:@_-])(?=\w)|([a-z0-9])(?=[A-Z])/g, '$1$2\u200b'));
+    })
+    .join('');
+}
+
+/** 「主題 — 補足」の形のタイトルは、主題を大きく、補足を小さく出す */
+export function splitTitle(title) {
+  const at = title.search(/\s[—–]\s/);
+  if (at <= 0) return { main: title, sub: '' };
+  return { main: title.slice(0, at).trim(), sub: title.slice(at + 3).trim() };
+}
+
+/**
+ * @param {{ title: string, eyecatch: string, assetBase?: string }} input
+ *   assetBase: フォントの CSS と public/ を配っている場所
+ */
+export function renderCard({ title, eyecatch, assetBase = '' }) {
+  const { main, sub } = splitTitle(title);
+  return `<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<link rel="stylesheet" href="./noto-sans-jp.css">
+<link rel="stylesheet" href="${assetBase}/noto-sans-jp.css">
 <style>
   * { box-sizing: border-box; margin: 0; }
-  html, body { width: 1200px; height: 630px; overflow: hidden; background: #0f172a; }
+  html, body { width: ${WIDTH}px; height: ${HEIGHT}px; overflow: hidden; background: #0f172a; }
   .card {
-    position: relative; width: 1200px; height: 630px; overflow: hidden;
+    position: relative; width: ${WIDTH}px; height: ${HEIGHT}px; overflow: hidden;
     padding: 56px 80px 84px; display: flex; flex-direction: column;
     font-family: 'Noto Sans JP', sans-serif; color: #fff;
   }
@@ -32,10 +77,10 @@
 </head>
 <body>
 <div class="card">
-  <img class="bg" src="https://img.kt-tech.blog/images/eyecatch/ww6sa34mo.webp" alt="">
+  <img class="bg" src="${escapeHtml(eyecatch)}" alt="">
   <div class="veil"></div>
-  <div class="site"><img src="./images/meow_koki.webp" alt=""><span>kt-tech.blog</span></div>
-  <div class="body"><div class="main">とても長い<span class="keep">題名</span>を付けた<span class="keep">場合</span>の<span class="keep">確認</span>です。とても長い<span class="keep">題名</span>を付けた<span class="keep">場合</span>の<span class="keep">確認</span>です。とても長い<span class="keep">題名</span>を付けた<span class="keep">場合</span>の<span class="keep">確認</span>です。とても長い<span class="keep">題名</span>を付けた<span class="keep">場合</span>の<span class="keep">確認</span>です。とても長い<span class="keep">題名</span>を付けた<span class="keep">場合</span>の<span class="keep">確認</span>です。とても長い<span class="keep">題名</span>を付けた<span class="keep">場合</span>の<span class="keep">確認</span>です。とても長い<span class="keep">題名</span>を付けた<span class="keep">場合</span>の<span class="keep">確認</span>です。とても長い<span class="keep">題名</span>を付けた<span class="keep">場合</span>の<span class="keep">確認</span>です。とても長い<span class="keep">題名</span>を付けた<span class="keep">場合</span>の<span class="keep">確認</span>です。とても長い<span class="keep">題名</span>を付けた<span class="keep">場合</span>の<span class="keep">確認</span>です。とても長い<span class="keep">題名</span>を付けた<span class="keep">場合</span>の<span class="keep">確認</span>です。とても長い<span class="keep">題名</span>を付けた<span class="keep">場合</span>の<span class="keep">確認</span>です。</div><div class="sub"></div></div>
+  <div class="site"><img src="${assetBase}/images/meow_koki.webp" alt=""><span>kt-tech.blog</span></div>
+  <div class="body"><div class="main">${titleHtml(main)}</div><div class="sub">${titleHtml(sub)}</div></div>
 </div>
 <script>
   // 入る中でいちばん大きい文字にする。主題は4行、補足は3行まで。
@@ -65,4 +110,5 @@
   })();
 </script>
 </body>
-</html>
+</html>`;
+}
