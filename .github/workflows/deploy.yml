@@ -51,6 +51,20 @@ jobs:
         timeout-minutes: 10
         continue-on-error: true
 
+      # 記事の OGP 画像（アイキャッチ + タイトル）を作って R2 に置き、一覧を src/generated/og-images.json に書く（#778）。
+      # 一覧はビルドに入るので、必ずビルドの前に実行する。
+      # 新しい記事と、タイトルかアイキャッチを変えた記事の分だけを作る。
+      # 失敗してもデプロイは止めない（その記事の og:image がアイキャッチのままになるだけ）
+      - name: Generate OGP images
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/generate-og-images.mjs
+        timeout-minutes: 10
+        continue-on-error: true
+
       - name: Build for Cloudflare Workers
         run: npx opennextjs-cloudflare build
         env:
@@ -190,6 +204,11 @@ jobs:
           for path in / /blogs/herdr-mobile-tailscale-ssh; do
             cache=$(curl -s -o /dev/null -D - "https://kt-tech.blog${path}" | tr -d '\r' | grep -iE '^(cf-cache-status|age|cf-ray):' | tr '\n' ' ')
             echo "::notice::CACHE ${path} ${cache}"
+          done
+          # og:image の画像が開けるか（#778）。止めずに結果だけ出す
+          for path in /blogs/herdr-agent-state-in-practice /blogs/terminal-multiplexer-for-coding-agents; do
+            og=$(curl -s "https://kt-tech.blog${path}?deploy-check=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" | grep -o '<meta property="og:image" content="[^"]*"' | head -1 | sed 's/.*content="//; s/"$//')
+            echo "::notice::OG-IMAGE ${path} ${og} $(curl -s -o /dev/null -w '%{http_code} %{content_type} %{size_download}B' "$og")"
           done
           # 前のビルドの静的ファイルの一覧が配信されているか（#733）。止めずに件数だけ出す
           history_count=$(curl -s "https://kt-tech.blog/static-history.json" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{console.log(Object.keys(JSON.parse(d).files).length)}catch{console.log("読めない")}})')

@@ -28,6 +28,12 @@ kt-tech.blogは、Next.js 16とTypeScriptで構築された技術ブログサイ
 - **Gemini Nano Banana Pro** (`gemini-3-pro-image-preview`) — eyecatch自動生成
 - **sharp** — PNG→WebP変換
 - 生成スクリプト: `scripts/generate-eyecatch.mjs`
+- **OGP 画像**（SNS で共有したときの画像。#778）— アイキャッチに記事タイトルを重ねた JPEG。画像生成 AI は使わない
+  - デプロイのたびに `scripts/generate-og-images.mjs` が GitHub Actions の Chrome で描き、R2 の `images/og/` に置く。作るのは新しい記事と、タイトル（`SEO Title` を含む）かアイキャッチを変えた記事の分だけ
+  - 使える画像の一覧は `src/generated/og-images.json` に書かれ、ビルドに入る。リポジトリには空の `{}` を置いておく（中身はコミットしない）
+  - `src/lib/ogImage.ts` が一覧と今のタイトル・アイキャッチを比べ、一致したときだけ使う。一致しなければアイキャッチを使うので、Notion を直してから次のデプロイまではアイキャッチが出る
+  - 見た目は `scripts/og-image-template.mjs`。変えたら `TEMPLATE_VERSION` を上げる（全記事を作り直す）
+  - 検索結果用の `thumbnail`、RSS、構造化データ、記事内のリンクカードはアイキャッチのまま
 
 ## 重要な制約事項
 
@@ -91,7 +97,9 @@ kt-tech.blog/
 ├── open-next.config.ts        # OpenNext の設定
 ├── scripts/
 │   ├── generate-eyecatch.mjs      # eyecatch生成（未設定のみ、WebP出力）
-│   └── generate-eyecatch-all.mjs  # eyecatch全記事生成（WebP出力）
+│   ├── generate-eyecatch-all.mjs  # eyecatch全記事生成（WebP出力）
+│   ├── generate-og-images.mjs     # 記事のOGP画像を作ってR2に置く（deploy.yml が実行）
+│   └── og-image-template.mjs      # OGP画像の見た目（HTML）
 ├── styles/
 │   ├── markdown.css           # 記事本文のスタイル（callout UI含む）
 │   └── hljs-theme.css         # シンタックスハイライト（ライト/ダーク対応）

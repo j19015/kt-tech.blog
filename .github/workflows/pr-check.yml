@@ -30,6 +30,18 @@ jobs:
         run: npx eslint src
         continue-on-error: true
 
+      # OGP 画像を4枚だけ作ってみる（#778）。R2 には置かない。書き出した一覧はこのビルドにだけ入り、
+      # 下のスモークテストで og:image に使われるかを見る。
+      # 長いタイトル、長い英字の入ったタイトルを含めている
+      - name: Try generating OGP images
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+        run: >
+          node scripts/generate-og-images.mjs --sample "${RUNNER_TEMP}/og"
+          herdr-agent-state-in-practice terminal-multiplexer-for-coding-agents
+          claude-code-browser-extension-not-connected qdu5xy8cw
+
       - name: Build
         run: npx opennextjs-cloudflare build
         env:
@@ -93,6 +105,22 @@ jobs:
             echo "::error::記事一覧の og:url（${list_og_url}）が canonical（${list_canonical}）と違います（#741）"
             failed=1
           fi
+          # og:image（#778）。画像を作った記事はタイトル入り、作っていない記事はアイキャッチになる。
+          # 検索結果のサムネイルに使われる thumbnail は、どちらもアイキャッチのまま
+          meta_of() { printf '%s' "$1" | grep -o "<meta [a-z]*=\"$2\" content=\"[^\"]*\"" | head -1 | sed 's/.*content="//; s/"$//'; }
+          with_title=$(curl -s "http://localhost:8788/blogs/herdr-agent-state-in-practice")
+          without_title=$(curl -s "http://localhost:8788/blogs/herdr-mobile-tailscale-ssh")
+          echo "::notice::OG-IMAGE $(meta_of "$with_title" og:image) / $(meta_of "$without_title" og:image)"
+          for check in \
+            "$(meta_of "$with_title" og:image)|/images/og/" \
+            "$(meta_of "$with_title" twitter:image)|/images/og/" \
+            "$(meta_of "$with_title" thumbnail)|/images/eyecatch/" \
+            "$(meta_of "$without_title" og:image)|/images/eyecatch/"; do
+            if [[ "${check%|*}" != *"${check#*|}"* ]]; then
+              echo "::error::og:image か thumbnail が想定と違います（#778）: ${check}"
+              failed=1
+            fi
+          done
           # 記事の構造化データ（#741）
           if ! curl -s "http://localhost:8788/blogs/herdr-mobile-tailscale-ssh" | grep -q '"@type":"BlogPosting"'; then
             echo "::error::記事ページに BlogPosting の JSON-LD がありません（#741）"
