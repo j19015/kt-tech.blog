@@ -136,7 +136,7 @@ jobs:
             for path in "/blogs/${slug}" "/blogs/${slug}/md"; do
               page=$(curl -s "http://localhost:8788${path}")
               links=$(printf '%s' "$page" | grep -oiE '(href="|\(<)http://([a-z0-9.-]+\.(md|sh|py|rs|tf)|console\.[a-z]+)/?["<>]' | sort -u | tr '\n' ' ')
-              echo "::notice::AUTO-LINK ${path} ${#page} 文字 ${links:-なし}"
+              echo "AUTO-LINK ${path} ${#page} 文字 ${links:-なし}"
               if [ -n "$links" ]; then
                 echo "::error::${path} でファイル名などが外部サイトへのリンクになっています（#780）: ${links}"
                 failed=1
