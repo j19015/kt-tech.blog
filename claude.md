@@ -99,7 +99,8 @@ kt-tech.blog/
 │   ├── generate-eyecatch.mjs      # eyecatch生成（未設定のみ、WebP出力）
 │   ├── generate-eyecatch-all.mjs  # eyecatch全記事生成（WebP出力）
 │   ├── generate-og-images.mjs     # 記事のOGP画像を作ってR2に置く（deploy.yml が実行）
-│   └── og-image-template.mjs      # OGP画像の見た目（HTML）
+│   ├── og-image-template.mjs      # OGP画像の見た目（HTML）
+│   └── auto-link.test.mjs         # Notion の誤った自動リンクの判定（src/lib/autoLink.ts）のテスト。pr-check.yml が実行
 ├── styles/
 │   ├── markdown.css           # 記事本文のスタイル（callout UI含む）
 │   └── hljs-theme.css         # シンタックスハイライト（ライト/ダーク対応）
