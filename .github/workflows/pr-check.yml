@@ -30,6 +30,10 @@ jobs:
         run: npx eslint src
         continue-on-error: true
 
+      # Notion の誤った自動リンクの判定（#780）
+      - name: Unit test
+        run: node --test scripts/auto-link.test.mjs
+
       # OGP 画像を4枚だけ作ってみる（#778）。R2 には置かない。書き出した一覧はこのビルドにだけ入り、
       # 下のスモークテストで og:image に使われるかを見る。
       # 長いタイトル、長い英字の入ったタイトルを含めている
@@ -126,6 +130,19 @@ jobs:
             echo "::error::記事ページに BlogPosting の JSON-LD がありません（#741）"
             failed=1
           fi
+          # 本文のファイル名が、同じ名前の外部サイトへのリンクになっていないか（#780）。
+          # Notion がファイル名をサイト名とみなして付けたリンクは、libs/notion.ts で外している
+          for slug in claude-code-skills-guide claude-code-hooks-guard-patterns hm15jb5jyfp2; do
+            for path in "/blogs/${slug}" "/blogs/${slug}/md"; do
+              page=$(curl -s "http://localhost:8788${path}")
+              links=$(printf '%s' "$page" | grep -oiE '(href="|\(<)http://([a-z0-9.-]+\.(md|sh|py|rs|tf)|console\.[a-z]+)/?["<>]' | sort -u | tr '\n' ' ')
+              echo "AUTO-LINK ${path} ${#page} 文字 ${links:-なし}"
+              if [ -n "$links" ]; then
+                echo "::error::${path} でファイル名などが外部サイトへのリンクになっています（#780）: ${links}"
+                failed=1
+              fi
+            done
+          done
           # h1 が隠し要素（<div hidden id="S:n">）より前に、そのまま出ているか（#749）。
           # loading.tsx の Suspense があると、データがそろっていても読み込み中の表示が先に流れ、
           # 中身は隠し要素からスクリプトで差し替えて表示される。記事のモバイルの LCP（h1）が

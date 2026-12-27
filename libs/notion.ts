@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { signImageBlockId } from './imageSignature';
 import { embedToHtml } from '../src/lib/embed';
+import { isAccidentalAutoLink } from '../src/lib/autoLink';
 
 // Notion REST API を直接fetch（Edge Runtime互換、@notionhq/client不使用）
 const NOTION_API_BASE = 'https://api.notion.com/v1';
@@ -468,9 +469,12 @@ function richTextToMarkdown(richText: any[]): string {
       return `$${t.equation.expression}$`;
     }
     const annotations = t.annotations || {};
+    // 「SKILL.md」のようなファイル名を Notion がサイト名とみなしてリンクにすることがある。
+    // 押すと無関係なサイトへ飛ぶので、リンクを外してインラインコードで出す（#780）
+    const isAutoLinked = Boolean(t.href) && isAccidentalAutoLink(t.plain_text, String(t.href));
     // インラインコードの中身は markdown-it 側でエスケープされる。
     // ここで先にエスケープすると `&lt;` がそのまま画面に出てしまう。
-    let text = annotations.code
+    let text = annotations.code || isAutoLinked
       ? `\`${t.plain_text}\``
       : escapeInlineText(t.plain_text);
     if (annotations.bold) text = `<strong>${text}</strong>`;
@@ -482,7 +486,7 @@ function richTextToMarkdown(richText: any[]): string {
     if (typeof annotations.color === 'string' && annotations.color.endsWith('_background')) {
       text = `<mark class="mark-${annotations.color.replace('_background', '')}">${text}</mark>`;
     }
-    if (t.href) {
+    if (t.href && !isAutoLinked) {
       // リンク先は <...> で囲む。素の `[text](url)` だと URL に空白や ) が
       // 含まれるだけでリンクが壊れ、後続の本文まで巻き込む。
       // javascript: などの危険なスキームは markdown-it の validateLink が既に弾く。
