@@ -23,7 +23,10 @@
   },
   // 独自ドメイン kt-tech.blog はダッシュボードで Worker に付け替え済み（#668）。
   // Pages のプロジェクトは切り戻し用に残しているが、配信には使っていない。
-  "workers_dev": true,
+  // 公開する入口は kt-tech.blog だけにする。workers.dev とバージョンごとのプレビュー URL には、
+  // ゾーンの設定（infra/main.tf）が効かない。本番と同じ動きの確認は npm run preview で行う
+  "workers_dev": false,
+  "preview_urls": false,
   // Worker の応答を Worker の手前でキャッシュする（Workers Caching）。
   // Pages ではゾーンの Cache Rule（7日）が効いていたが、Worker の応答にはゾーンの
   // Cache Rule が効かない。鮮度は worker/index.js が付ける Cloudflare-CDN-Cache-Control で決まる。
