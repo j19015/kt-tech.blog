@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { signImageBlockId } from './imageSignature';
 import { embedToHtml } from '../src/lib/embed';
 import { isAccidentalAutoLink } from '../src/lib/autoLink';
+import { toInlineCode } from '../src/lib/inlineCode';
 
 // Notion REST API を直接fetch（Edge Runtime互換、@notionhq/client不使用）
 const NOTION_API_BASE = 'https://api.notion.com/v1';
@@ -475,7 +476,7 @@ function richTextToMarkdown(richText: any[]): string {
     // インラインコードの中身は markdown-it 側でエスケープされる。
     // ここで先にエスケープすると `&lt;` がそのまま画面に出てしまう。
     let text = annotations.code || isAutoLinked
-      ? `\`${t.plain_text}\``
+      ? toInlineCode(t.plain_text)
       : escapeInlineText(t.plain_text);
     if (annotations.bold) text = `<strong>${text}</strong>`;
     if (annotations.italic) text = `<em>${text}</em>`;

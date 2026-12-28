@@ -30,9 +30,9 @@ jobs:
         run: npx eslint src
         continue-on-error: true
 
-      # Notion の誤った自動リンクの判定（#780）
+      # Notion の誤った自動リンクの判定（#780）と、バッククォートを含むインラインコード
       - name: Unit test
-        run: node --test scripts/auto-link.test.mjs
+        run: node --test scripts/auto-link.test.mjs scripts/inline-code.test.mjs
 
       # OGP 画像を4枚だけ作ってみる（#778）。R2 には置かない。書き出した一覧はこのビルドにだけ入り、
       # 下のスモークテストで og:image に使われるかを見る。
