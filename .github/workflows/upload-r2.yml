@@ -81,6 +81,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           BUCKET: ${{ steps.bucket.outputs.name }}
         run: |
+          # デプロイと同じ版の wrangler を使う。版は package-lock.json で決まり、Dependabot が上げる
+          wrangler_version=$(jq -er '.packages["node_modules/wrangler"].version' package-lock.json)
           while IFS= read -r f; do
             [ -f "$f" ] || continue
             key="${f#r2-uploads/}"
@@ -93,7 +95,7 @@ jobs:
               *) type=application/octet-stream ;;
             esac
             # アイキャッチと同じ Cache-Control にする（#617）
-            npx --yes wrangler@4 r2 object put "${BUCKET}/${key}" --file "$f" \
+            npx --yes "wrangler@${wrangler_version}" r2 object put "${BUCKET}/${key}" --file "$f" \
               --content-type "$type" --cache-control "public, max-age=2592000" --remote
           done < files.txt
 
