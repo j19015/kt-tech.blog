@@ -14,7 +14,8 @@ Notion で書いた記事を、Next.js 16 を OpenNext でビルドし、Cloudfl
 | 流れ | 内容 |
 |---|---|
 | 配信 | 読者のリクエストはまず Worker の手前のキャッシュ（Workers Caching）に届く。5 分より古いページは、いったんそのまま返し、裏で描き直す（7 日まで。`worker/index.js`）。デプロイしてもキャッシュは空にならない |
-| 描画 | キャッシュに無いときと、古くなったページを描き直すときだけ、Cloudflare Workers 上の Next.js 16（OpenNext でビルド）が Notion REST API を叩いてページを組み立てる |
+| 完成したページの置き場 | 記事のページは Cloudflare R2 にも置く。近くの拠点のキャッシュに無いときは、描かずに R2 のページを返し、1 時間より古ければ裏で描き直す（`worker/pageStore.js`）。Notion で直した記事は、15 分ごとの定期実行が R2 とキャッシュの両方を入れ替える（`worker/refresh.js`） |
+| 描画 | R2 にも無いときと、古くなったページを描き直すときだけ、Cloudflare Workers 上の Next.js 16（OpenNext でビルド）が Notion REST API を叩いてページを組み立てる |
 | 執筆 | 記事は Notion のデータベースに書く。`Status` が `Published` のものだけ公開される |
 | 画像 | アイキャッチは Gemini で生成 → WebP に変換 → Cloudflare R2 に置いて直接配信。Notion にアップロードした本文画像は署名 URL が 1 時間で切れるので、`/api/notion-image/[blockId]` 経由で都度取り直す |
 | 「参考になった」 | 記事の HTML はキャッシュに置いたまま、件数だけをブラウザから `/api/reactions/[slug]` に取りに行く。件数は Cloudflare D1 に持ち、GET は Worker の Cache API で 60 秒キャッシュする（Pages で配信していたころ、`/api/` の応答が CDN に載らなかったため。#570）。押したとき（POST）は Turnstile のトークンをサーバー側で検証してから加算する |
@@ -219,6 +220,7 @@ Cloudflare のリソースのうち、D1 と Turnstile のウィジェットは 
 | D1 `kt-tech-blog-reactions`、Turnstile ウィジェット | Terraform（`infra/main.tf`） |
 | D1 のテーブル | `migrations/*.sql` を wrangler で流す |
 | Worker（バインディング・Workers Caching） | `wrangler.jsonc`（秘密の値は deploy.yml が入れる） |
+| 記事ページの置き場（R2 `kt-tech-blog-pages`） | 手で作成。中身は Worker が書くので、消えても作り直される |
 | Cache Rule、アイキャッチ用の R2 バケットなど | ダッシュボード（未移行）。Cache Rule は Worker の応答には効かない |
 
 - state は非公開の R2 バケット `kt-tech-blog-tfstate` に置く。Turnstile のシークレットが平文で入るので、公開アクセスや独自ドメインは付けない

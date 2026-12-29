@@ -216,7 +216,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       tags: blog.tags?.map(t => t.name),
       ...(socialImage ? { images: [{ url: socialImage, ...OG_IMAGE_SIZE, alt: blog.title }] } : {}),
     },
-    ...(eyecatch ? { other: { thumbnail: eyecatch } } : {}),
+    other: {
+      ...(eyecatch ? { thumbnail: eyecatch } : {}),
+      // worker/pageStore.js が、R2 に置くページの新旧を見分けるのに使う（#787）
+      ...(blog.lastEditedAt ? { 'kt:edited': blog.lastEditedAt } : {}),
+    },
   };
 }
 

@@ -9,6 +9,7 @@ kt-tech.blog の Cloudflare リソースのうち、Terraform で管理してい
 | WAF のレート制限（`/api/*`、http_ratelimit） | Terraform（`main.tf`） |
 | D1 のテーブル | `migrations/*.sql` を wrangler で流す |
 | Worker（バインディング） | リポジトリ直下の `wrangler.jsonc`。デプロイは GitHub Actions |
+| 記事ページの置き場（R2 `kt-tech-blog-pages`、APAC、非公開） | 2026-12-29 に API で作成（Terraform には未登録）。バインディングは `wrangler.jsonc`。中身は Worker が書く（#787） |
 | Cache Rule・R2 のアイキャッチ用バケットなど | ダッシュボード（未移行） |
 
 state は非公開の R2 バケット `kt-tech-blog-tfstate` に置いている。Turnstile のシークレットが

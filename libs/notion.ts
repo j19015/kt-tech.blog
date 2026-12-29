@@ -121,6 +121,11 @@ export type Blog = {
    * last_edited_time はタグの変更や CI によるプロパティの書き込みでも動くので、そのままでは使えない（#458）
    */
   updatedAt: string;
+  /**
+   * Notion の last_edited_time。R2 に置いたページが、直す前の記事から描いたものかを見分ける（#787）。
+   * 読者に見せる「最終更新」には updatedAt を使う
+   */
+  lastEditedAt?: string;
   publishedAt: string;
   revisedAt: string;
 };
@@ -614,6 +619,7 @@ async function pageToBlog(page: any, fetchBody: boolean = false): Promise<Blog> 
     readingMinutes,
     createdAt,
     updatedAt,
+    lastEditedAt: page.last_edited_time,
     publishedAt: createdAt,
     revisedAt: updatedAt,
   };
