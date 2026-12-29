@@ -12,8 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, cjk: true, label: linux-NotoCJK, only: jump }
-          - { os: macos-15, cjk: false, label: mac, only: all }
+          - { os: ubuntu-latest, cjk: true, label: linux-NotoCJK, only: widths }
+          - { os: macos-15, cjk: false, label: mac, only: widths }
+          - { os: windows-latest, cjk: false, label: windows, only: widths }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:

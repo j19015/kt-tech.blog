@@ -33,18 +33,15 @@ async function tab(fn, { block = [], vp, slow, obs } = {}) {
 }
 const V = (width) => ({ width, height: width < 700 ? 844 : 900, deviceScaleFactor: width < 700 ? 2 : 1, mobile: width < 700 });
 
-// 1. 文字の幅を、本物と代わりのフォントで比べる
+// 0. 幅だけ
 const W = await tab(async ({ ev, go }) => {
   await go(`${base}/blogs/claude-code-skill-inspection`, 6000);
-  return ev(`(async()=>{
-    const T={latin:'Claude Code Cloudflare Workers GitHub Actions',digit:'2026 12 29 16',kana:'ひらがなカタカナのまとめ',kanji:'設定環境構築手順確認',punct:'【】「」（）、。',};
-    const F={real:"'Noto Sans JP'",fb:"'Noto Sans JP Fallback'",arial:'Arial',roboto:'Roboto',liberation:"'Liberation Sans'",stack:"-apple-system,BlinkMacSystemFont,sans-serif",sans:'sans-serif',yu:"'Yu Gothic'",meiryo:'Meiryo',hira:"'Hiragino Sans'",cjk:"'Noto Sans CJK JP'"};
-    const out=[];const d=document.createElement('span');d.style.cssText='position:absolute;white-space:nowrap;font-size:100px;letter-spacing:normal';document.body.append(d);
-    for(const w of [400,600,700]){for(const [k,t] of Object.entries(T)){await document.fonts.load(w+" 100px 'Noto Sans JP'",t);const row=[];d.textContent=t;d.style.fontWeight=w;for(const [n,f] of Object.entries(F)){d.style.fontFamily=f+',monospace';row.push(n+'='+d.getBoundingClientRect().width.toFixed(0))}out.push(w+' '+k+' '+row.join(' '))}}
-    const L=['Arial','Arial Bold','ArialMT','Arial-BoldMT','Roboto','Roboto Bold','Liberation Sans','Liberation Sans Bold','Helvetica Neue','Hiragino Sans W3','HiraginoSans-W6','Yu Gothic','MS Gothic','Meiryo','Noto Sans CJK JP','Noto Sans CJK JP Bold'];const ok=[];
-    for(const n of L){try{await new FontFace('x','local("'+n+'")').load();ok.push(n)}catch{}}out.push('local(): '+ok.join(', '));d.remove();return out})()`);
+  return ev(`(async()=>{const T={lower:'abcdefghijklmnopqrstuvwxyz',text:'ClaudeCodeCloudflareWorkersGitHubActions',digit:'0123456789',space:'a a a a a a a a a a a',sym:'()/-:.,#+&'};const out=[];const d=document.createElement('span');document.body.append(d);
+  const m=(f,w,t)=>{d.setAttribute('style','position:absolute;white-space:nowrap;font-size:100px;letter-spacing:normal;font-weight:'+w+' !important;font-family:'+f);d.textContent=t;return d.getBoundingClientRect().width};
+  for(const w of [400,500,600,700]){for(const [k,t] of Object.entries(T)){await document.fonts.load(w+" 100px 'Noto Sans JP'",t);const g=(f)=>{const x=m(f,w,t);return k==='space'?(x-11*m(f,w,'a'))/10:x};const r=g("'Noto Sans JP'"),a=g("Arial,'Liberation Sans'"),o=g("'Noto Sans JP Fallback'");out.push(w+' '+k+' real='+r.toFixed(1)+' arial='+a.toFixed(1)+' 比='+(r/a*100).toFixed(1)+'% 今の代わり='+o.toFixed(1)+' weight='+getComputedStyle(d).fontWeight)}}d.remove();return out})()`);
 }, { vp: V(390) }).catch((e) => ['ERR ' + e.message]);
 notice('文字の幅', W);
+if (only === 'widths') { child.kill(); process.exit(0); }
 
 // 2. 各記事で、代わりのフォントのときと本物のときの高さを比べる
 const map = await (await fetch('https://kt-tech.blog/sitemap.xml')).text();
