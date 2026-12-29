@@ -130,8 +130,20 @@ jobs:
           # 一覧が読めないときだけアイキャッチになる
           # 検索結果のサムネイルに使われる thumbnail は、どちらもアイキャッチのまま
           meta_of() { printf '%s' "$1" | grep -o "<meta [a-z]*=\"$2\" content=\"[^\"]*\"" | head -1 | sed 's/.*content="//; s/"$//'; }
-          with_title=$(curl -s "http://localhost:8788/blogs/herdr-agent-state-in-practice")
-          without_title=$(curl -s "http://localhost:8788/blogs/herdr-mobile-tailscale-ssh")
+          # Notion が 429 を返すと、記事は 503 の「記事が見つかりません」になる。デプロイのウォームと
+          # 重なると起きやすいので、そのときだけ待ってから開き直す
+          article() {
+            local html
+            for attempt in 1 2 3; do
+              html=$(curl -s "http://localhost:8788/blogs/$1")
+              printf '%s' "$html" | grep -q 'name="kt:status" content="503"' || break
+              echo "::warning::/blogs/$1 を Notion から取れなかった。待ってから開き直す（${attempt}/3）" >&2
+              sleep 25
+            done
+            printf '%s' "$html"
+          }
+          with_title=$(article herdr-agent-state-in-practice)
+          without_title=$(article herdr-mobile-tailscale-ssh)
           runtime_kind=/images/eyecatch/
           if curl -sf https://img.kt-tech.blog/images/og/manifest.json | grep -q '"slug":"herdr-mobile-tailscale-ssh"'; then runtime_kind=/images/og/; fi
           echo "::notice::OG-IMAGE $(meta_of "$with_title" og:image) / $(meta_of "$without_title" og:image)"
