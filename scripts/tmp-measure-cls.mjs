@@ -14,7 +14,7 @@ const ws = new WebSocket(ep); await new Promise((r) => (ws.onopen = r));
 const pending = new Map(); let id = 0;
 ws.onmessage = ({ data }) => { const m = JSON.parse(data); if (m.id) { pending.get(m.id)?.(m); pending.delete(m.id); } };
 const send = (method, params = {}, sessionId) => new Promise((res, rej) => { const i = ++id; const t = setTimeout(() => rej(new Error(method + ' timeout')), 120000); pending.set(i, (m) => { clearTimeout(t); m.error ? rej(new Error(m.error.message)) : res(m.result); }); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
-const OBS = `window.__s=[];new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)__s.push([e.startTime,e.value,(e.sources||[]).slice(0,2).map(s=>{const n=s.node;return n?(n.nodeName+'.'+String(n.className||'').slice(0,24)+'['+Math.round(s.previousRect.y)+'>'+Math.round(s.currentRect.y)+' h'+Math.round(s.previousRect.height)+'>'+Math.round(s.currentRect.height)+'] '+String(n.textContent||'').slice(0,14)):'?'}).join('+')])}).observe({type:'layout-shift',buffered:true});`;
+const OBS = `window.__s=[];new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)__s.push([e.startTime,e.value,(e.sources||[]).slice(0,2).map(s=>{const n=s.node;return n?(n.nodeName+'.'+String(n.className||'').slice(0,24)+'['+Math.round(s.previousRect.y)+'>'+Math.round(s.currentRect.y)+' h'+Math.round(s.previousRect.height)+'>'+Math.round(s.currentRect.height)+'] '+String(n.textContent||'').replace(/\\s+/g,' ').slice(0,14)):'?'}).join('+')])}).observe({type:'layout-shift',buffered:true});`;
 const cls = (s) => { let best = 0, cur = 0, first = 0, last = 0; for (const [t, v] of s) { if (t - last < 1000 && t - first < 5000) cur += v; else { cur = v; first = t; } last = t; best = Math.max(best, cur); } return best; };
 async function run(url, vp) {
   const { browserContextId } = await send('Target.createBrowserContext');
@@ -38,17 +38,8 @@ async function run(url, vp) {
 }
 const SP = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
 const PC = { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false };
-const sizes = JSON.parse(await (await import('node:fs/promises')).readFile('src/generated/image-sizes.json', 'utf8'));
-const counts = [];
-for (let i = 0; i < slugs.length; i += 3) counts.push(...await Promise.all(slugs.slice(i, i + 3).map(async (slug) => {
-  const res = await fetch(`${base}/blogs/${slug}${label === 'before' ? '' : '?m=' + label}`); const h = await res.text();
-  const body = [...h.matchAll(/<img [^>]*>/g)].map((m) => m[0]).filter((t) => /src="(\/api\/notion-image|[^"]*)/.test(t) && !/link-card|i\.ytimg|eyecatch|meow_koki|data:image/.test(t));
-  return { slug, st: res.status, n: body.length, sized: body.filter((t) => / width="/.test(t)).length, un: body.filter((t) => !/ width="/.test(t)).map((t) => t.match(/src="([^"?]*)/)?.[1]) };
-})));
-const withImg = counts.filter((c) => c.n > 0);
-console.log(`::notice::CLS-COUNT ${label} 記事${slugs.length} 200以外${counts.filter((c) => c.st !== 200).length} 本文画像のある記事${withImg.length} 画像${withImg.reduce((a, c) => a + c.n, 0)} 大きさあり${withImg.reduce((a, c) => a + c.sized, 0)} 大きさ無し: ${withImg.filter((c) => c.un.length).slice(0, 15).map((c) => c.slug + ':' + c.un[0]).join(' ')}`);
 const must = ['lgtmkit-dev-02-cloudflare-stack', 'lgtmkit-dev-03-upload-and-moderation'];
-const pick = [...must, 'claude-code-skill-inspection', ...withImg.filter((c) => !must.includes(c.slug) && c.un.concat(['']).every((u) => !u.startsWith('/api'))).map((c) => c.slug).filter((s) => !/lgtmkit/.test(s)).slice(0, 3)];
+const pick = [...must, 'herdr-agent-state-in-practice', 'psl309s8itir', 'stack-diagram-architecture-readme', 'claude-code-skill-inspection'];
 const lines = []; let bad = [];
 const one = async (slug) => {
   const out = [slug];
@@ -64,5 +55,5 @@ const one = async (slug) => {
   lines.push(out.join(' | '));
 };
 for (let i = 0; i < pick.length; i += 3) await Promise.all(pick.slice(i, i + 3).map(one));
-console.log(`::notice::CLS ${label}%0A${lines.join('%0A')}%0A比率のずれ ${bad.length} ${bad.join(' ')}`);
+console.log(`::notice::CLS ${label}%0A${lines.map((l) => l.replace(/\s+/g, ' ')).join('%0A')}%0A比率のずれ ${bad.length} ${bad.join(' ').replace(/\s+/g, ' ')}`);
 child.kill(); process.exit(0);
