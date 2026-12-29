@@ -6,6 +6,7 @@ import path from 'node:path';
 const base = process.argv[2] ?? 'https://kt-tech.blog';
 const label = process.argv[3] ?? process.platform;
 const only = process.argv[4];
+// 2回目
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const bin = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find(existsSync);
 const child = spawn(bin, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${mkdtempSync(path.join(tmpdir(), 'f-'))}`, '--no-first-run', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
