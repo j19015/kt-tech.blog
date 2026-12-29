@@ -33,7 +33,7 @@ jobs:
       # Notion の誤った自動リンクの判定（#780）と、バッククォートを含むインラインコード、
       # 本文の画像の width と height（#450）、直した記事のページを消す処理（#777）
       - name: Unit test
-        run: node --test scripts/auto-link.test.mjs scripts/inline-code.test.mjs scripts/image-size.test.mjs scripts/refresh.test.mjs scripts/page-store.test.mjs scripts/og-manifest.test.mjs
+        run: node --test scripts/auto-link.test.mjs scripts/inline-code.test.mjs scripts/image-size.test.mjs scripts/refresh.test.mjs scripts/page-store.test.mjs scripts/og-manifest.test.mjs scripts/og-images.test.mjs
 
       # OGP 画像を4枚だけ作ってみる（#778）。R2 には置かない。書き出した一覧はこのビルドにだけ入り、
       # 下のスモークテストで og:image に使われるかを見る。
@@ -75,7 +75,7 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
         run: |
           umask 077
-          printf 'NOTION_API_KEY=%s\nNOTION_DATABASE_ID=%s\nSITE_URL=%s\n' "$NOTION_API_KEY" "$NOTION_DATABASE_ID" "$SITE_URL" > .dev.vars
+          printf 'NOTION_API_KEY=%s\nNOTION_DATABASE_ID=%s\nSITE_URL=%s\nOG_ASSET_ORIGIN=http://localhost:8788\n' "$NOTION_API_KEY" "$NOTION_DATABASE_ID" "$SITE_URL" > .dev.vars
           nohup npm run preview:serve > wrangler.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -s -o /dev/null http://localhost:8788/robots.txt; then break; fi
@@ -116,10 +116,18 @@ jobs:
             failed=1
           fi
           # 15分ごとの定期実行が、最後まで動くか（#777）
-          cron_code=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:8788/cdn-cgi/handler/scheduled")
+          cron_code=$(curl -s -o /dev/null --max-time 240 -w "%{http_code}" "http://localhost:8788/cdn-cgi/handler/scheduled")
           echo "::notice::CRON ${cron_code} $(grep -o '\[refresh\].*' wrangler.log | tail -1 | cut -c1-300)"
           if [ "$cron_code" != "200" ] || ! grep -q '\[refresh\]' wrangler.log; then
             echo "::error::定期実行（worker/refresh.js）が失敗しました（#777）"
+            failed=1
+          fi
+          # 同じ定期実行が、このマシンの Chrome で OGP 画像を作れるか（#791）。R2 も手元の代わりなので、本番には何も置かない。
+          # 24時間以内に編集された公開記事があれば最大5枚作る。無ければ「作る画像なし」と出る
+          og_line=$(grep -o '\[og\].*' wrangler.log | tail -1 | cut -c1-900)
+          echo "::notice::OG ${og_line:-なし}"
+          if [ -z "$og_line" ] || printf '%s' "$og_line" | grep -q '失敗\|作れない'; then
+            echo "::error::定期実行（worker/ogImages.js）が OGP 画像を作れませんでした（#791）"
             failed=1
           fi
           # 記事一覧の h1 と og:url（#741）。og:url はページで書かないとトップのままになる

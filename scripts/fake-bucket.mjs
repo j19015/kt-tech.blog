@@ -12,7 +12,7 @@ export function fakeBucket(initial = {}) {
   let count = 0;
   const objects = new Map();
   const write = (key, body, customMetadata) =>
-    objects.set(key, { body, etag: `e${count++}`, customMetadata });
+    objects.set(key, { body, etag: `e${count++}`, customMetadata, uploaded: new Date('2026-12-29T12:00:05Z') });
   for (const [key, { renderedAt, ...rest }] of Object.entries(initial)) {
     write(key, 'stored', { version: 'local', headers: '[]', ...rest, renderedAt: String(renderedAt) });
   }

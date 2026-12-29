@@ -39,7 +39,8 @@
     "enabled": true,
     "cross_version_cache": true
   },
-  // 15分ごとに Notion を見て、直した記事の古いページをキャッシュから消す（#777。worker/refresh.js）
+  // 15分ごとに Notion を見て、直した記事の古いページをキャッシュから消し（#777。worker/refresh.js）、
+  // 新しい記事のタイトル入り OGP 画像を作る（#791。worker/ogImages.js）
   "triggers": {
     "crons": ["*/15 * * * *"]
   },
@@ -50,11 +51,21 @@
   "version_metadata": {
     "binding": "CF_VERSION_METADATA"
   },
-  // 完成した記事ページの置き場（#787。worker/pageStore.js）。中身は消えても、次の表示で作り直される
+  // OGP 画像を描くブラウザ（Browser Run）。月10時間まで有料プランに含まれる。
+  // 使う上限は worker/ogImages.js に書いてある
+  "browser": {
+    "binding": "BROWSER"
+  },
+  // PAGES: 完成した記事ページの置き場（#787。worker/pageStore.js）。中身は消えても、次の表示で作り直される
+  // IMAGES: img.kt-tech.blog で配っている画像の置き場。worker/ogImages.js が images/og/ だけに書く
   "r2_buckets": [
     {
       "binding": "PAGES",
       "bucket_name": "kt-tech-blog-pages"
+    },
+    {
+      "binding": "IMAGES",
+      "bucket_name": "microcms-image"
     }
   ],
   "d1_databases": [

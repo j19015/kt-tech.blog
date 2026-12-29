@@ -30,7 +30,8 @@ kt-tech.blogは、Next.js 16とTypeScriptで構築された技術ブログサイ
 - 生成スクリプト: `scripts/generate-eyecatch.mjs`
 - **OGP 画像**（SNS で共有したときの画像。#778）— アイキャッチに記事タイトルを重ねた JPEG。画像生成 AI は使わない
   - デプロイのたびに `scripts/generate-og-images.mjs` が GitHub Actions の Chrome で描き、R2 の `images/og/` に置く。作るのは新しい記事と、タイトル（`SEO Title` を含む）かアイキャッチを変えた記事の分だけ
-  - デプロイの間に公開した記事の分は、`og-images.yml` が1時間ごとに作る（#791）。一覧を R2 の `images/og/manifest.json` にも置き、Worker が実行中に読む（`src/lib/ogManifest.ts`）。画像ができた記事のページは、15分ごとの定期実行がキャッシュから消す
+  - デプロイの間に公開した記事の分は、Worker の15分ごとの定期実行（`worker/ogImages.js`）が、同じ HTML を Cloudflare の Browser Run で描いて作る（#791）。一覧を R2 の `images/og/manifest.json` にも置き、Worker が実行中に読む（`src/lib/ogManifest.ts`）。画像ができた記事のページは、次の回が入れ替える。公開してから画像が替わるまで18〜33分
+  - Browser Run は有料プランに月10時間まで含まれる。1枚は1〜2秒。1回5枚・1日20枚・1か月1時間を超えたら作らない（`worker/ogImages.js` の先頭）。使った時間は R2 の `kt-tech-blog-pages` の `og/usage.json` と、Workers Logs の `[og]` の行に出る
   - 使える画像の一覧は `src/generated/og-images.json` に書かれ、ビルドに入る。リポジトリには空の `{}` を置いておく（中身はコミットしない）
   - `src/lib/ogImage.ts` が一覧と今のタイトル・アイキャッチを比べ、一致したときだけ使う。一致しなければアイキャッチを使うので、Notion を直してから次のデプロイまではアイキャッチが出る
   - 見た目は `scripts/og-image-template.mjs`。変えたら `TEMPLATE_VERSION` を上げる（全記事を作り直す）
@@ -112,6 +113,7 @@ kt-tech.blog/
 │   ├── generate-eyecatch-all.mjs  # eyecatch全記事生成（WebP出力）
 │   ├── generate-og-images.mjs     # 記事のOGP画像を作ってR2に置く（deploy.yml が実行）
 │   ├── og-image-template.mjs      # OGP画像の見た目（HTML）
+│   ├── og-image-card.mjs          # OGP画像に載せるものとファイル名の決め方。上のスクリプトと worker/ogImages.js が使う
 │   └── auto-link.test.mjs         # Notion の誤った自動リンクの判定（src/lib/autoLink.ts）のテスト。pr-check.yml が実行
 ├── styles/
 │   ├── markdown.css           # 記事本文のスタイル（callout UI含む）
