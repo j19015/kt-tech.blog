@@ -1,6 +1,7 @@
-// Worker の入口（#730）。OpenNext が作る .open-next/worker.js を包み、次の2つをする。
+// Worker の入口（#730）。OpenNext が作る .open-next/worker.js を包み、次の3つをする。
 // 1. 「見つかりません」の応答を、ステータス 404・キャッシュ 60 秒にして返す
 // 2. ページのキャッシュの期限を、古いページをすぐ返して裏で描き直す書き方に直す（#768。下の withCdnCacheControl）
+// 3. 15分ごとの定期実行で、Notion で直した記事の古いページをキャッシュから消す（#777。refresh.js）
 //
 // next.config.js の Cache-Control（/blogs/:path* などは s-maxage=86400）は「見つかりません」の応答にも付く。
 // 公開直後の記事を開くと、Worker の記事一覧のキャッシュ（最大5分）が古いので「見つかりません」になり、
@@ -16,6 +17,7 @@
 // OpenNext の Durable Object（DOQueueHandler など）は使っていないので、re-export しない。
 // 使うようにしたら、ここから export し直すこと。
 import handler from '../.open-next/worker.js';
+import { refreshEditedArticles } from './refresh.js';
 
 const NOT_FOUND_CACHE_CONTROL = 'public, s-maxage=60, max-age=0';
 // ページが head に出す目印。404 は not-found.tsx、503 は記事ページの generateMetadata（Notion から取れなかったとき）
@@ -67,6 +69,11 @@ export default {
     if (marker === '404') return notFound(body, response);
     if (marker === '503') return unavailable(body, response);
     return withCdnCacheControl(new Response(body, response));
+  },
+
+  // ページのキャッシュは入口（entrypoint）ごとに分かれている。ページを返すのと同じ default に置くこと
+  async scheduled(controller, env, ctx) {
+    await refreshEditedArticles(controller, env, ctx);
   },
 };
 
