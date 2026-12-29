@@ -183,14 +183,6 @@ jobs:
             exit 1
           fi
 
-      - name: TMP measure CLS
-        run: |
-          node scripts/tmp-measure-cls.mjs https://kt-tech.blog before > before.log 2>&1 &
-          node scripts/tmp-measure-cls.mjs http://localhost:8788 after || true
-          wait; cat before.log
-        timeout-minutes: 8
-        continue-on-error: true
-
       # Worker のサイズを PR ごとに出す（#668）。
       # 上限は圧縮後で Free プラン 3 MiB、Paid プラン 10 MiB。超えるとデプロイが失敗する
       - name: Worker size
