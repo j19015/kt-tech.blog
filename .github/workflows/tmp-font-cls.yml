@@ -12,10 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, cjk: false, label: linux-日本語フォント無し }
-          - { os: ubuntu-latest, cjk: true, label: linux-NotoCJK }
-          - { os: macos-latest, cjk: false, label: mac }
-          - { os: windows-latest, cjk: false, label: windows }
+          - { os: ubuntu-latest, cjk: true, label: linux-NotoCJK, only: jump }
+          - { os: macos-15, cjk: false, label: mac, only: all }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
@@ -24,4 +22,4 @@ jobs:
         with: { node-version: 24 }
       - if: ${{ matrix.cjk }}
         run: sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk
-      - run: node scripts/tmp-font-cls.mjs https://kt-tech.blog ${{ matrix.label }}
+      - run: node scripts/tmp-font-cls.mjs https://kt-tech.blog ${{ matrix.label }} ${{ matrix.only }}

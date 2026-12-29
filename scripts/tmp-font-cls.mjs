@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 const base = process.argv[2] ?? 'https://kt-tech.blog';
 const label = process.argv[3] ?? process.platform;
+const only = process.argv[4];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const bin = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find(existsSync);
 const child = spawn(bin, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${mkdtempSync(path.join(tmpdir(), 'f-'))}`, '--no-first-run', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -58,7 +59,7 @@ const measure = (slug, block) => tab(async ({ s, ev, go }) => {
   return o;
 }, { vp: V(390), block: block ? ['*/fonts/noto-sans-jp/*'] : [] });
 const diff = Object.fromEntries(WID.map((w) => [w, { h1: 0, meta: 0, sum: 0, top: 0, n: 0 }])); const detail = [];
-const q = [...pick]; await Promise.all(Array.from({ length: 4 }, async () => { for (;;) { const slug = q.shift(); if (!slug) return; try {
+const q = only === 'jump' ? [] : [...pick]; await Promise.all(Array.from({ length: 4 }, async () => { for (;;) { const slug = q.shift(); if (!slug) return; try {
   const [fb, real] = [await measure(slug, true), await measure(slug, false)];
   for (const w of WID) { const a = fb[w], b = real[w], d = diff[w]; d.n++; if (a[0] !== b[0]) d.h1++; if (a[1] !== b[1]) d.meta++; if (Math.abs(a[2] - b[2]) > 3) d.sum++; if (Math.abs(a[3] - b[3]) > 3) d.top++; }
   detail.push(slug.slice(0, 34) + ' ' + WID.map((w) => fb[w].map((v, i) => (v === real[w][i] ? '=' : `${v}>${real[w][i]}`)).join(',')).join(' | '));
@@ -69,11 +70,14 @@ notice('違った記事の数', WID.map((w) => w + ' ' + JSON.stringify(diff[w])
 // 3. 遅い通信で開いたときのずれと LCP
 const OBS = `window.__s=[];window.__l=[];new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)__s.push([Math.round(e.startTime),e.value,(e.sources||[]).slice(0,3).map(s=>{const n=s.node;return n?(n.nodeName+'.'+String(n.className||'').slice(0,18)+'['+Math.round(s.previousRect.y)+'>'+Math.round(s.currentRect.y)+' h'+Math.round(s.previousRect.height)+'>'+Math.round(s.currentRect.height)+']'):'?'}).join('+')])}).observe({type:'layout-shift',buffered:true});new PerformanceObserver(l=>{for(const e of l.getEntries())__l.push(Math.round(e.startTime)+(e.element?.nodeName||''))}).observe({type:'largest-contentful-paint',buffered:true});`;
 const slow = [];
-for (const slug of must) for (const w of [390, 1280]) { try { slow.push(await tab(async ({ ev, go }) => { await go(`${base}/blogs/${slug}`, 9000); const [sh, l] = await ev('[__s,__l]'); return `${slug.slice(0, 30)} ${w} CLS=${sh.reduce((a, b) => a + b[1], 0).toFixed(3)} LCP=${l.at(-1)} ${sh.sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0] + 'ms ' + x[1].toFixed(3) + x[2]).join(' ; ')}`; }, { vp: V(w), slow: true, obs: OBS })); } catch (e) { slow.push(slug + ' ERR ' + e.message.slice(0, 80)); } }
+if (only !== 'jump') for (const slug of must) for (const w of [390, 1280]) { try { slow.push(await tab(async ({ ev, go }) => { await go(`${base}/blogs/${slug}`, 9000); const [sh, l] = await ev('[__s,__l]'); return `${slug.slice(0, 30)} ${w} CLS=${sh.reduce((a, b) => a + b[1], 0).toFixed(3)} LCP=${l.at(-1)} ${sh.sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0] + 'ms ' + x[1].toFixed(3) + x[2]).join(' ; ')}`; }, { vp: V(w), slow: true, obs: OBS })); } catch (e) { slow.push(slug + ' ERR ' + e.message.slice(0, 80)); } }
 notice('遅い通信', slow);
 
-// 4. 0.111 の記事: 1枚目の画像へ飛んだあとの動き
-const jump = await tab(async ({ ev, go }) => { await go(`${base}/blogs/herdr-agent-state-in-practice`, 6000);
-  return ev(`(async()=>{const z=ms=>new Promise(r=>setTimeout(r,ms));const n0=__s.length;const i=[...document.querySelectorAll('.znc figure img')][0];const kids=[...document.querySelector('.znc > div:last-of-type, .znc').querySelectorAll('p,ul,ol,pre,h2,h3,.link-card,.embed,figure,blockquote,.callout,table')].filter(e=>e.compareDocumentPosition(i)&4);const H=()=>kids.map(e=>Math.round(e.getBoundingClientRect().height));const a=H();scrollTo({top:i.getBoundingClientRect().top+scrollY-innerHeight*0.15,behavior:'instant'});await z(5000);const b=H();return [...__s.slice(n0).map(x=>JSON.stringify(x)),'高さが変わった要素: '+kids.map((e,k)=>a[k]!==b[k]?e.nodeName+'.'+String(e.className).slice(0,20)+' '+a[k]+'>'+b[k]+' '+e.textContent.replace(/\\s+/g,' ').slice(0,30):'').filter(Boolean).join(' ; ')]})()`); }, { vp: V(390), slow: true, obs: OBS }).catch((e) => ['ERR ' + e.message]);
-notice('画像へ飛んだとき', jump);
+// 4. 0.111 の記事: 1枚目の画像へ飛ぶ前後で、毎フレーム要素の位置と高さを記録する
+const FR = `window.__f=[];(()=>{let last='';const t=()=>{const root=[...document.querySelectorAll('.znc > div')].pop();const i=root?.querySelector('figure img');if(i){const els=[document.querySelector('h1[data-article-title]'),...document.querySelectorAll('article > div.mx-4 > *'),...document.querySelector('.znc').children,...root.children];const o=els.map(e=>e?Math.round(e.getBoundingClientRect().height):0);const k=o.join()+'|'+Math.round(i.getBoundingClientRect().top+scrollY);if(k!==last){const p=last?last.split('|')[0].split(','):[];const ch=last?o.map((h,n)=>p[n]!=h&&els[n]?els[n].nodeName+'.'+String(els[n].className).slice(0,24)+' '+p[n]+'>'+h+' '+els[n].textContent.replace(/\\s+/g,' ').slice(0,24):'').filter(Boolean):[];__f.push([Math.round(performance.now()),'y='+Math.round(scrollY),'img='+k.split('|')[1],...ch].join(' , '));last=k}}requestAnimationFrame(t)};requestAnimationFrame(t)})();`;
+for (const w of [390, 1280]) {
+  const jump = await tab(async ({ ev, go }) => { await go(`${base}/blogs/herdr-agent-state-in-practice`, 9000);
+    return ev(`(async()=>{const z=ms=>new Promise(r=>setTimeout(r,ms));const n0=__s.length,f0=__f.length;const i=document.querySelector('.znc figure img');const t0=Math.round(performance.now());scrollTo({top:i.getBoundingClientRect().top+scrollY-innerHeight*0.15,behavior:'instant'});await z(5000);return ['飛んだ時刻 '+t0+' 画像の大きさ '+i.getAttribute('width')+'x'+i.getAttribute('height'),...__s.slice(n0).map(x=>'ずれ '+JSON.stringify(x)),...__f.map((x,k)=>(k<f0?'前 ':'後 ')+x)]})()`); }, { vp: V(w), slow: true, obs: OBS + FR }).catch((e) => ['ERR ' + e.message]);
+  notice('画像へ飛んだとき ' + w, jump);
+}
 child.kill(); process.exit(0);
