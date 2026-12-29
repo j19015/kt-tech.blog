@@ -92,8 +92,11 @@ export async function purgePaths(cache, paths) {
   }
 }
 
-/** Cron Trigger の本体。結果は Workers Logs に1行で残す */
-export async function refreshEditedArticles(controller, env, ctx) {
+/**
+ * Cron Trigger の本体。結果は Workers Logs に1行で残す。
+ * `cache` は purge() を持つもの。scheduled の ctx.cache を渡しても消えない（index.js の purge）
+ */
+export async function refreshEditedArticles(controller, env, cache) {
   const now = controller.scheduledTime;
   const [edited, withNewImage] = await Promise.all([
     editedPaths({ now, notionKey: env.NOTION_API_KEY, databaseId: env.NOTION_DATABASE_ID }),
@@ -104,7 +107,6 @@ export async function refreshEditedArticles(controller, env, ctx) {
     }),
   ]);
   const paths = [...new Set([...edited, ...withNewImage])];
-  // `wrangler dev` では ctx.cache が無いことがある
-  if (paths.length && ctx.cache) await purgePaths(ctx.cache, paths);
+  if (paths.length) await purgePaths(cache, paths);
   console.log(`[refresh] ${paths.length ? `キャッシュから消した: ${paths.join(' ')}` : '消すページなし'}`);
 }
