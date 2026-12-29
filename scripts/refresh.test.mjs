@@ -1,7 +1,7 @@
 // worker/refresh.js のテスト（#777）
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { editedPaths, purgePaths } from '../worker/refresh.js';
+import { editedPaths, pathsWithNewOgImage, purgePaths } from '../worker/refresh.js';
 
 const now = Date.parse('2026-12-29T12:00:00Z');
 const minutesAgo = (minutes) => new Date(now - minutes * 60_000).toISOString();
@@ -53,4 +53,11 @@ test('100件ずつ消し、失敗したらエラーにする', async () => {
   assert.deepEqual(calls, [100, 50]);
   const ng = { purge: async () => ({ success: false, errors: [{ code: 1, message: 'rate' }] }) };
   await assert.rejects(purgePaths(ng, ['/blogs/a']), /rate/);
+});
+
+test('6分から60分前にできた OGP 画像の記事だけを返す（#791）', async () => {
+  const entry = (slug, minutes) => ({ slug, createdAt: minutesAgo(minutes) });
+  const fetchImpl = async () =>
+    Response.json({ a: entry('new', 10), b: entry('too-new', 3), c: entry('old', 90), d: entry('', 10), e: { slug: 'x' } });
+  assert.deepEqual(await pathsWithNewOgImage({ now, fetchImpl }), ['/blogs/new']);
 });

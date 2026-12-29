@@ -177,7 +177,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const metaTitle = metaTitleOf({ title: blog.title, seoTitle: blog.seoTitle, categoryName: blog.category?.name });
   // SNS に出す画像だけ、アイキャッチにタイトルを重ねたものにする。無ければアイキャッチのまま（#778）
-  const socialImage = ogImageUrl(blog, metaTitle);
+  const socialImage = await ogImageUrl(blog, metaTitle);
 
   return {
     // absolute にしてサイト名のサフィックス（" | kt-tech.blog" = 15字）を付けない。

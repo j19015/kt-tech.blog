@@ -5,6 +5,8 @@
  *   1. Notion から公開記事のタイトルとアイキャッチを読む
  *   2. まだ R2 に無い画像だけを、Chrome で描いて images/og/<ページID>-<ハッシュ>.jpg に置く
  *   3. 使える画像の一覧を src/generated/og-images.json に書く。src/lib/ogImage.ts がこれを読む
+ *   4. 同じ一覧を R2 の images/og/manifest.json にも置く（#791）。デプロイのあとに公開した記事は、
+ *      ビルドに入った一覧に載っていないので、Worker がこちらを読む（src/lib/ogManifest.ts）
  *
  * ハッシュはタイトル・アイキャッチ・見た目の版から作る。どれかが変わるとファイル名も変わるので、
  * 記事のタイトルを変えたときに、SNS や CDN に残った古い画像を消して回らずに済む。
@@ -17,7 +19,7 @@
  * 1枚ごとの失敗では止めない。作れなかった記事は一覧に載らず、今までどおりアイキャッチが使われる。
  *
  * 使い方:
- *   deploy.yml がビルドの前に実行する
+ *   deploy.yml がビルドの前に実行する。og-images.yml が1時間ごとに実行し、新しい記事の分を作る
  *   node scripts/generate-og-images.mjs --sample 出力先 [slug ...]
  *     R2 には置かず、指定した記事の画像を手元に書き出す（PR Check が使う。NOTION_API_KEY だけでよい）
  */
@@ -34,6 +36,8 @@ import { HEIGHT, TEMPLATE_VERSION, WIDTH, renderCard } from './og-image-template
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = path.join(ROOT, 'src/generated/og-images.json');
 const PREFIX = 'images/og/';
+/** src/lib/ogManifest.ts と worker/refresh.js が読む */
+const MANIFEST_KEY = `${PREFIX}manifest.json`;
 const IMAGE_HOST = 'img.kt-tech.blog';
 /** src/lib/eyecatch.ts の R2_PUBLIC_HOST と同じ */
 const R2_PUBLIC_HOST = 'pub-9d03846db4364486bb0806774184931a.r2.dev';
@@ -128,16 +132,33 @@ async function findBucket() {
   throw new Error(`${IMAGE_HOST} が繋がっているバケットが見つかりません`);
 }
 
+/** 置いてある画像のキーと、置いた日時 */
 async function existingKeys(bucket) {
-  const keys = new Set();
+  const keys = new Map();
   let cursor = '';
   do {
     const query = new URLSearchParams({ prefix: PREFIX, per_page: '1000', ...(cursor ? { cursor } : {}) });
     const data = await (await request(`${r2Base}/${bucket}/objects?${query}`, { headers: r2Headers })).json();
-    for (const { key } of data.result ?? []) keys.add(key);
+    for (const { key, last_modified: createdAt } of data.result ?? []) keys.set(key, createdAt);
     cursor = data.result_info?.is_truncated ? data.result_info.cursor : '';
   } while (cursor);
   return keys;
+}
+
+/** 一覧を R2 に置く。中身が同じなら置き直さない */
+async function publishManifest(bucket, images) {
+  const body = JSON.stringify(images);
+  const current = await fetch(`${r2Base}/${bucket}/objects/${MANIFEST_KEY}`, {
+    headers: r2Headers,
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (current.ok && (await current.text()) === body) return false;
+  await request(`${r2Base}/${bucket}/objects/${MANIFEST_KEY}`, {
+    method: 'PUT',
+    headers: { ...r2Headers, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' },
+    body,
+  });
+  return true;
 }
 
 async function upload(bucket, key, body) {
@@ -282,7 +303,7 @@ async function main() {
   const all = await publishedPosts();
   const posts = sampleSlugs.length ? all.filter((p) => sampleSlugs.includes(p.slug)) : all;
   const bucket = sampleDir ? undefined : await findBucket();
-  const existing = bucket ? await existingKeys(bucket) : new Set();
+  const existing = bucket ? await existingKeys(bucket) : new Map();
 
   const available = posts.filter((p) => existing.has(p.key));
   const todo = posts.filter((p) => !existing.has(p.key));
@@ -299,6 +320,7 @@ async function main() {
           const { image, size, clamped } = await chrome.capture(`${server.origin}/card/${i}`);
           if (sampleDir) await writeFile(path.join(sampleDir, `${post.slug || post.id}.jpg`), image);
           else await upload(bucket, post.key, image);
+          existing.set(post.key, new Date().toISOString());
           available.push(post);
           console.log(`${Math.round(image.length / 1024)}KB ${size}px${clamped ? ' 省略あり' : ''} ${post.title}`);
         } catch (error) {
@@ -316,12 +338,18 @@ async function main() {
     }
   }
 
-  const manifest = Object.fromEntries(
-    available
-      .sort((a, b) => a.id.localeCompare(b.id))
-      .map(({ id, title, eyecatch, key }) => [id, { title, eyecatch, url: `https://${IMAGE_HOST}/${key}` }])
-  );
+  const entry = ({ title, eyecatch, key }) => ({ title, eyecatch, url: `https://${IMAGE_HOST}/${key}` });
+  available.sort((a, b) => a.id.localeCompare(b.id));
+  const manifest = Object.fromEntries(available.map((post) => [post.id, entry(post)]));
   await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
+  if (bucket) {
+    // slug と createdAt は、画像ができた記事の古いページを消すために worker/refresh.js が使う
+    const published = Object.fromEntries(
+      available.map((post) => [post.id, { ...entry(post), slug: post.slug, createdAt: existing.get(post.key) }])
+    );
+    const changed = await publishManifest(bucket, published);
+    console.log(`R2 の一覧: ${changed ? '更新した' : '変わりなし'}`);
+  }
   console.log(
     `::notice::OGP 画像: 対象 ${posts.length}本、作成 ${todo.length - failed.length}枚、前からある ${posts.length - todo.length}枚、失敗 ${failed.length}枚`
   );
