@@ -6,8 +6,9 @@ const norm = (s) => s.replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").repl
 // 装飾のない文の切れ端だけを取り出す（コードは除く）
 const segs = (md) => new Set(md.replace(/^[ \t]*```[\s\S]*?^[ \t]*```[ \t]*$/gm, '').split('\n')
   .filter((l) => !l.startsWith('- 最終更新') && !l.startsWith('- URL'))
-  .flatMap((l) => l.split(/[`*\[\]()|#<>_~:"'\\]|https?:\S+/)).map(norm).filter((s) => s.length >= 14));
-const slugs = readdirSync(`${T}/before`).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
+  .map((l) => l.replace(/^[\s>]*(?:[-+]|\d+\.)\s+/, '')).flatMap((l) => l.split(/[`*\[\]()|#<>_~:"'\\]|https?:\S+/)).map(norm).filter((s) => s.length >= 14));
+const only = readFileSync(`${T}/request.txt`, 'utf8').split('\n').slice(1).filter(Boolean);
+const slugs = readdirSync(`${T}/before`).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).filter((s) => !only.length || only.includes(s));
 const rows = [];
 const one = async (slug) => {
   const before = segs(readFileSync(`${T}/before/${slug}.md`, 'utf8'));
@@ -22,6 +23,6 @@ const one = async (slug) => {
   rows.push({ slug, status: res.status, store: res.headers.get('x-page-store'), noindex: /name="robots" content="[^"]*noindex/.test(html), add: add.length, missing, old: old.length, remain });
 };
 const q = [...slugs];
-await Promise.all([1, 2, 3].map(async () => { while (q.length) { await one(q.shift()); await sleep(700); } }));
+await Promise.all([1, 2, 3].map(async () => { while (q.length) { await one(q.shift()); await sleep(300); } }));
 rows.sort((a, b) => a.slug.localeCompare(b.slug));
 writeFileSync(`${T}/verify.json`, JSON.stringify(rows, null, 1));
