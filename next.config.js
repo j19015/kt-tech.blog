@@ -33,11 +33,15 @@ const KATEX_CSS_HREF = (() => {
 
 // Noto Sans JP の @font-face を、URL の決まった1つのファイルとしても配る（#791）。
 // worker/ogImages.js が Cloudflare のブラウザで OGP 画像を描くときに読む。サイト自体は styles/ のほうを使う。
+// フォントの URL に ?cors を付けて、サイトが読むものとキャッシュを分ける。各拠点には、public/_headers で
+// Access-Control-Allow-Origin を付ける前の応答が1年の期限で残っていて、それに当たると別のオリジンから読めない。
 // public/noto-sans-jp.css は .gitignore 済み
-require('node:fs').copyFileSync(
-  require('node:path').join(__dirname, 'styles', 'noto-sans-jp.css'),
-  require('node:path').join(__dirname, 'public', 'noto-sans-jp.css')
-);
+(() => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const css = fs.readFileSync(path.join(__dirname, 'styles', 'noto-sans-jp.css'), 'utf8');
+  fs.writeFileSync(path.join(__dirname, 'public', 'noto-sans-jp.css'), css.replaceAll('.woff2)', '.woff2?cors)'));
+})();
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
