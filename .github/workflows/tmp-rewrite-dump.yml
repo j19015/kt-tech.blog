@@ -1,0 +1,31 @@
+name: "一時: 記事の Markdown を保存する"
+
+# 記事を書き直す前と後の本文を比べるための、作業中だけのワークフロー。main には入れない。
+# 読むのは誰でも開ける /blogs/<slug>/md だけなので、秘密情報は使わない。
+
+on:
+  push:
+    branches: [claude/project-thread-7b2n8x]
+    paths: ['tmp-rewrite/request.txt']
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      # 取った Markdown を作業ブランチに置くため
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fetch public Markdown
+        run: node tmp-rewrite/dump.mjs
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tmp-rewrite
+          git commit -m 'chore(tmp): 記事の Markdown を保存 [skip ci]' || exit 0
+          git push
