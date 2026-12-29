@@ -240,7 +240,7 @@ cd infra
 | 対象 | 対策 |
 |---|---|
 | 「参考になった」の連打・bot | Turnstile のトークンをサーバー側で siteverify に投げて検証する。あわせて Origin が自サイトか、記事が公開中か（Notion で確認）を見てから加算する |
-| 本文の生 HTML | CSP を入れている（今は `Report-Only`。違反が出なくなったら強制に切り替える）。`X-Frame-Options: DENY` などは強制済み |
+| 本文の生 HTML | CSP で、許可した配信元のほかからのスクリプト・通信・iframe を止める（`next.config.js`）。止まったものは `/api/csp-report` に届く。`X-Frame-Options: DENY` なども付けている |
 | 秘密情報 | ローカルは 1Password から `op run` で実行中のプロセスにだけ渡す。CI は GitHub Secrets、Worker は Secret（deploy.yml が入れる）。リポジトリには参照（`.env.op`）しか置かない |
 | 費用 | Cloudflare の Budget alerts で、請求期間内の従量課金（月額の基本料は含まない）が $10 を超えたらメールで通知する。通知だけで利用は止まらない |
 

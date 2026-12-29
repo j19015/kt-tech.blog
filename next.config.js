@@ -141,17 +141,16 @@ const nextConfig = {
         ],
       },
       {
-        // まずは Report-Only で入れる。
-        // 本文には Notion 由来の生HTMLが通るので多層防御として CSP は有効だが、
-        // GA / AdSense / R2 / 埋め込み先まで許可漏れなく書けているかは
-        // 実際の配信環境でしか確かめられない。いきなり強制すると、
-        // 漏れがあったページで解析や広告や画像が黙って止まる。
-        // ブラウザの Console に違反が出なくなったことを確認してから
-        // Content-Security-Policy に切り替える。
+        // 本文には Notion 由来の生HTMLが通るので、多層防御として CSP を強制する（#573）。
+        // Report-Only で違反の報告を集め、漏れていた許可を足してから切り替えた。
+        // ここに無い配信元のスクリプト・通信・iframe はブラウザが止める。
+        // 外部サービスや埋め込み先を足すときは、ここにも足す。
+        // 止まったものは /api/csp-report に届き、Workers Logs で [csp-report] を探すと見られる。
+        // 正しい読み込みが止まったら、キー名を Content-Security-Policy-Report-Only に戻せば止まらなくなる。
         source: '/:path*',
         headers: [
           {
-            key: 'Content-Security-Policy-Report-Only',
+            key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
               // Next.js のインラインスクリプトと GA、「参考になった」の Turnstile。
@@ -161,8 +160,10 @@ const nextConfig = {
               // 計測の送信先は同じドメインの /cdn-cgi/rum なので、connect-src は 'self' で足りる。
               // AdSense はコードに入っていないので googlesyndication と *.google.com を外し、
               // 本番ビルドでは使わない 'unsafe-eval' も外した（#573）。
-              // まだ Report-Only なので、漏れがあっても読み込みは止まらず違反の報告が届く
-              "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://challenges.cloudflare.com https://static.cloudflareinsights.com",
+              // 開発サーバー（next dev）は eval でコードを読むので、手元の開発中だけ許す
+              `script-src 'self' 'unsafe-inline'${
+                process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''
+              } https://www.googletagmanager.com https://challenges.cloudflare.com https://static.cloudflareinsights.com`,
               // Tailwind とコンポーネントのインラインスタイル
               "style-src 'self' 'unsafe-inline'",
               "font-src 'self' data:",
@@ -170,7 +171,9 @@ const nextConfig = {
               // そのまま表示するので、配信元を列挙すると載せたリンクごとに許可が漏れる。
               // 画像はスクリプトを実行しないので、広げても XSS の防御は弱まらない
               "img-src 'self' data: blob: https:",
-              "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://challenges.cloudflare.com",
+              // GA4 は www.google.com/g/collect にも計測を送る（違反の報告で分かった。#573）。
+              // google.com 全体は開けず、このパスだけを許す
+              "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com/g/collect https://challenges.cloudflare.com",
               // 記事内の埋め込みと、「参考になった」の Turnstile
               "frame-src https://www.youtube-nocookie.com https://codesandbox.io https://stackblitz.com https://speakerdeck.com https://www.figma.com https://www.google.com https://*.googlesyndication.com https://challenges.cloudflare.com",
               "object-src 'none'",
@@ -190,8 +193,8 @@ const nextConfig = {
           { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          // クリックジャッキング対策。CSP の frame-ancestors 'none' と同じ意味だが、
-          // CSP はまだ Report-Only なので、こちらで先に強制しておく
+          // クリックジャッキング対策。CSP の frame-ancestors 'none' と同じ意味。
+          // frame-ancestors を読まない古いブラウザのために残している
           { key: 'X-Frame-Options', value: 'DENY' },
           // このサイトはカメラ・マイク・位置情報を使わない。埋め込み先にも使わせない
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
