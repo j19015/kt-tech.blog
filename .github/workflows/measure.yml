@@ -66,12 +66,10 @@ jobs:
 
       # HTML が返るまでの時間（TTFB）とキャッシュの当たり方（#686）。
       # Lighthouse の LCP だけでは「サーバーが遅い」のか「ブラウザ側が重い」のかを分けられない。
-      # 切り戻し用に残している Pages も同じ条件で測り、Workers と比べる（Pages を消したらこの行も消す）
       - name: Measure TTFB
         run: |
           node scripts/measure-ttfb.mjs --runs 5 --out ttfb-measure \
-            --origin https://kt-tech.blog \
-            --origin https://kt-tech-blog.pages.dev
+            --origin https://kt-tech.blog
 
       - name: Run Lighthouse
         # 手動実行の入力は env で渡す。run に直接埋めると、入力の文字列がシェルの一部として実行される

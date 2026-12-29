@@ -7,10 +7,10 @@
 //   node scripts/measure-ttfb.mjs [--runs 5] [--out ttfb-measure] [--origin https://kt-tech.blog]...
 //
 // - curl が使える環境で動かす（GitHub Actions の ubuntu-latest を想定）
-// - --origin は複数指定できる。省略時は本番だけ。切り戻し用の Pages と比べるときに足す
+// - --origin は複数指定できる。省略時は本番だけ。別の配信先と比べるときに足す
 // - 1ページにつき「同じ URL を runs 回続けて取る」と「毎回違うクエリを付けて runs 回取る」の2通りを測る
 //   - 同じ URL: 1回目は CDN のキャッシュが無いことがある。2回目以降は当たるはず
-//   - クエリ付き: CDN のキャッシュを必ず外し、Worker（または Pages Functions）が描画する時間を見る
+//   - クエリ付き: CDN のキャッシュを必ず外し、Worker が描画する時間を見る
 // - 出力: <out>/summary.json、<out>/summary.md（表）
 
 import { spawnSync } from 'node:child_process';
