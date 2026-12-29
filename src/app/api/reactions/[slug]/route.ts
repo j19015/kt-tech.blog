@@ -75,7 +75,7 @@ function getEnv(): CloudflareEnv | undefined {
  * POST を受け付けてよい Origin か。
  *
  * 本番は SITE_URL と一致するものだけ。開発中（next dev）は localhost も通す。
- * `wrangler pages dev`（npm run preview）は本番ビルドなので localhost は通らない。
+ * `npm run preview` は本番ビルドなので localhost は通らない。
  */
 function isAllowedOrigin(origin: string | null): boolean {
   if (!origin) return false;

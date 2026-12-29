@@ -219,7 +219,6 @@ Cloudflare のリソースのうち、D1 と Turnstile のウィジェットは 
 | D1 `kt-tech-blog-reactions`、Turnstile ウィジェット | Terraform（`infra/main.tf`） |
 | D1 のテーブル | `migrations/*.sql` を wrangler で流す |
 | Worker（バインディング・Workers Caching） | `wrangler.jsonc`（秘密の値は deploy.yml が入れる） |
-| Pages プロジェクト（切り戻し用に残している） | ダッシュボード |
 | Cache Rule、アイキャッチ用の R2 バケットなど | ダッシュボード（未移行）。Cache Rule は Worker の応答には効かない |
 
 - state は非公開の R2 バケット `kt-tech-blog-tfstate` に置く。Turnstile のシークレットが平文で入るので、公開アクセスや独自ドメインは付けない
