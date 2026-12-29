@@ -292,6 +292,11 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  /* 「コピー」ボタンは CodeBlockEnhancer があとから足す。その分の高さを先に空けておく（#788）。
+     空けないと、ボタンが付いたときにコード欄が6px、言語名の無いコード欄は25px高くなり、
+     コードの多い記事では下の文章が100pxほど動いていた。
+     内訳: ボタン（文字 1.6em + 余白 4px + 枠 2px）+ 帯の上下の余白 + 下の枠線 */
+  min-height: calc(1.6em + 6px + 0.75rem + 1px);
   padding: 0.375rem 0.5rem 0.375rem 0.875rem;
   border-bottom: 1px solid #e2e8f0;
   background: #f1f5f9;

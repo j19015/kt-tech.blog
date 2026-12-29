@@ -3,11 +3,61 @@
 
 @font-face {
   font-family: 'Noto Sans JP Fallback';
+  font-weight: 400;
   src: local('Arial');
-  ascent-override: 110.73%;
-  descent-override: 27.49%;
+  ascent-override: 111.32%;
+  descent-override: 27.64%;
   line-gap-override: 0.00%;
-  size-adjust: 104.76%;
+  size-adjust: 104.20%;
+}
+@font-face {
+  font-family: 'Noto Sans JP Fallback';
+  font-weight: 400;
+  src: local('Arial');
+  ascent-override: 143.92%;
+  descent-override: 35.73%;
+  line-gap-override: 0.00%;
+  size-adjust: 80.60%;
+  unicode-range: U+20;
+}
+@font-face {
+  font-family: 'Noto Sans JP Fallback';
+  font-weight: 400;
+  src: local('Arial');
+  ascent-override: 116.23%;
+  descent-override: 28.86%;
+  line-gap-override: 0.00%;
+  size-adjust: 99.80%;
+  unicode-range: U+30-39;
+}
+@font-face {
+  font-family: 'Noto Sans JP Fallback';
+  font-weight: 700;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  ascent-override: 113.50%;
+  descent-override: 28.18%;
+  line-gap-override: 0.00%;
+  size-adjust: 102.20%;
+}
+@font-face {
+  font-family: 'Noto Sans JP Fallback';
+  font-weight: 700;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  ascent-override: 141.98%;
+  descent-override: 35.25%;
+  line-gap-override: 0.00%;
+  size-adjust: 81.70%;
+  unicode-range: U+20;
+}
+@font-face {
+  font-family: 'Noto Sans JP Fallback';
+  font-weight: 700;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  ascent-override: 109.33%;
+  descent-override: 27.14%;
+  line-gap-override: 0.00%;
+  size-adjust: 106.10%;
+  unicode-range: U+30-39;
 }
 
 :root {

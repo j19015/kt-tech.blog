@@ -1,6 +1,6 @@
 // 一時的な計測（#788）。マージ前に消す
 import { spawn } from 'node:child_process';
-import { mkdtempSync, existsSync } from 'node:fs';
+import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 const base = process.argv[2] ?? 'https://kt-tech.blog';
@@ -43,38 +43,37 @@ const W = await tab(async ({ ev, go }) => {
 notice('文字の幅', W);
 if (only === 'widths') { child.kill(); process.exit(0); }
 
-// 2. 各記事で、代わりのフォントのときと本物のときの高さを比べる
+// 直したあとの CSS を本番のページに足して、直す前と比べる
+const css0 = readFileSync('styles/noto-sans-jp.css', 'utf8'); const face = css0.slice(css0.indexOf('@font-face'), css0.indexOf(':root')).replaceAll('Noto Sans JP Fallback', 'FB2');
+const PATCH = face + "html:root{--font-noto-sans-jp:'Noto Sans JP','FB2'}.znc.znc .code-block__bar{min-height:calc(1.6em + 6px + 0.75rem + 1px)}";
+const ADD = `(()=>{const f=()=>{const e=document.createElement('style');e.textContent=${JSON.stringify(PATCH)};document.documentElement.append(e)};if(document.documentElement)f();else new MutationObserver((_,o)=>{if(document.documentElement){o.disconnect();f()}}).observe(document,{childList:true})})();`;
 const map = await (await fetch('https://kt-tech.blog/sitemap.xml')).text();
 const slugs = [...map.matchAll(/<loc>https:\/\/kt-tech\.blog\/blogs\/([^<\/]+)<\/loc>/g)].map((m) => m[1]);
-const must = ['claude-code-skill-inspection', 'psl309s8itir', 'herdr-agent-state-in-practice', 'notion-blog-layout-fix', 'terminal-multiplexer-for-coding-agents', 'claude-code-per-project-account-config-dir'];
-const pick = [...new Set([...must, ...slugs.filter((_, i) => i % 4 === 0)])].slice(0, 36);
 const WID = [360, 390, 412, 1280];
-const M = `(()=>{const q=(s)=>document.querySelector(s);const h=q('h1[data-article-title]'),z=q('.znc');const r=(e)=>e?Math.round(e.getBoundingClientRect().height):0;const meta=h?.nextElementSibling;const sum=z?.previousElementSibling;const lh=parseFloat(getComputedStyle(h).lineHeight);return [Math.round(h.getBoundingClientRect().height/lh),r(meta),r(sum),Math.round(z.getBoundingClientRect().top+scrollY)]})()`;
+const M = `(()=>{const q=(s)=>document.querySelector(s);const h=q('h1[data-article-title]'),z=q('.znc');const r=(e)=>e?Math.round(e.getBoundingClientRect().height):0;const lh=parseFloat(getComputedStyle(h).lineHeight);return [Math.round(h.getBoundingClientRect().height/lh),r(h?.nextElementSibling),r(z?.previousElementSibling),Math.round(z.getBoundingClientRect().top+scrollY)]})()`;
 const measure = (slug, block) => tab(async ({ s, ev, go }) => {
-  await go(`${base}/blogs/${slug}`, 5000); const o = {};
-  for (const w of WID) { await s('Emulation.setDeviceMetricsOverride', V(w)); await sleep(block ? 250 : 900); await ev('document.fonts.ready.then(()=>1)'); o[w] = await ev(M); }
+  await go(`${base}/blogs/${slug}`, 4000); const o = {};
+  for (const k of block ? ['before', 'after'] : ['real']) { if (k === 'after') { await ev(ADD); await sleep(400); }
+    o[k] = {}; for (const w of WID) { await s('Emulation.setDeviceMetricsOverride', V(w)); await sleep(block ? 250 : 900); await ev('document.fonts.ready.then(()=>1)'); o[k][w] = await ev(M); } }
   return o;
 }, { vp: V(390), block: block ? ['*/fonts/noto-sans-jp/*'] : [] });
-const diff = Object.fromEntries(WID.map((w) => [w, { h1: 0, meta: 0, sum: 0, top: 0, n: 0 }])); const detail = [];
-const q = only === 'jump' ? [] : [...pick]; await Promise.all(Array.from({ length: 4 }, async () => { for (;;) { const slug = q.shift(); if (!slug) return; try {
-  const [fb, real] = [await measure(slug, true), await measure(slug, false)];
-  for (const w of WID) { const a = fb[w], b = real[w], d = diff[w]; d.n++; if (a[0] !== b[0]) d.h1++; if (a[1] !== b[1]) d.meta++; if (Math.abs(a[2] - b[2]) > 3) d.sum++; if (Math.abs(a[3] - b[3]) > 3) d.top++; }
-  detail.push(slug.slice(0, 34) + ' ' + WID.map((w) => fb[w].map((v, i) => (v === real[w][i] ? '=' : `${v}>${real[w][i]}`)).join(',')).join(' | '));
+const count = Object.fromEntries(['before', 'after'].map((k) => [k, Object.fromEntries(WID.map((w) => [w, [0, 0, 0, 0]]))])); const detail = []; let n = 0;
+const q = [...slugs]; await Promise.all(Array.from({ length: 5 }, async () => { for (;;) { const slug = q.shift(); if (!slug) return; try {
+  const fb = await measure(slug, true), { real } = await measure(slug, false); n++;
+  for (const k of ['before', 'after']) for (const w of WID) fb[k][w].forEach((v, i) => { if (Math.abs(v - real[w][i]) > (i ? 3 : 0)) { count[k][w][i]++; if (k === 'after') detail.push(`${slug.slice(0, 34)} ${w} ${['タイトル', '日付欄', '要約枠', '上端'][i]} ${v}>${real[w][i]}`); } });
 } catch (e) { detail.push(slug + ' ERR ' + e.message.slice(0, 80)); } } }));
-notice('代わり>本物 [タイトルの行数,日付欄,要約枠,本文の上端] 幅' + WID.join('|'), detail);
-notice('違った記事の数', WID.map((w) => w + ' ' + JSON.stringify(diff[w])));
+notice(`フォントが届いて高さが変わる記事の数（${n}本中）[タイトルの行数,日付欄,要約枠,本文の上端]`, ['before', 'after'].flatMap((k) => WID.map((w) => `${k} ${w} ${count[k][w].join(',')}`)));
+notice('直したあとも残るもの', detail.slice(0, 60));
 
 // 3. 遅い通信で開いたときのずれと LCP
 const OBS = `window.__s=[];window.__l=[];new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)__s.push([Math.round(e.startTime),e.value,(e.sources||[]).slice(0,3).map(s=>{const n=s.node;return n?(n.nodeName+'.'+String(n.className||'').slice(0,18)+'['+Math.round(s.previousRect.y)+'>'+Math.round(s.currentRect.y)+' h'+Math.round(s.previousRect.height)+'>'+Math.round(s.currentRect.height)+']'):'?'}).join('+')])}).observe({type:'layout-shift',buffered:true});new PerformanceObserver(l=>{for(const e of l.getEntries())__l.push(Math.round(e.startTime)+(e.element?.nodeName||''))}).observe({type:'largest-contentful-paint',buffered:true});`;
 const slow = [];
-if (only !== 'jump') for (const slug of must) for (const w of [390, 1280]) { try { slow.push(await tab(async ({ ev, go }) => { await go(`${base}/blogs/${slug}`, 9000); const [sh, l] = await ev('[__s,__l]'); return `${slug.slice(0, 30)} ${w} CLS=${sh.reduce((a, b) => a + b[1], 0).toFixed(3)} LCP=${l.at(-1)} ${sh.sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0] + 'ms ' + x[1].toFixed(3) + x[2]).join(' ; ')}`; }, { vp: V(w), slow: true, obs: OBS })); } catch (e) { slow.push(slug + ' ERR ' + e.message.slice(0, 80)); } }
+const targets = [['claude-code-skill-inspection', 390], ['blog-improvement-ai-issue-pr-week1', 390], ['notion-blog-svg-figure-pipeline', 390], ['claude-code-subagent-separation', 390], ['notion-blog-layout-fix', 1280], ['prisma-v7-engine-client-workers', 1280], ['herdr-agent-state-in-practice', 390]];
+for (const [slug, w] of targets) { const row = []; for (const k of ['before', 'after']) { const cs = [], ls = []; let top = ''; for (let t = 0; t < 3; t++) { try { await tab(async ({ ev, go }) => { await go(`${base}/blogs/${slug}`, 7000); const [sh, l] = await ev('[__s,__l]'); cs.push(sh.reduce((a, b) => a + b[1], 0)); ls.push(parseInt(l.at(-1))); top = sh.sort((a, b) => b[1] - a[1])[0]?.[2]?.slice(0, 90) ?? ''; }, { vp: V(w), slow: true, obs: OBS + (k === 'after' ? ADD : '') }); } catch (e) { top = e.message.slice(0, 60); } } row.push(`${k} CLS=${cs.map((x) => x.toFixed(3)).join('/')} LCP=${ls.join('/')} ${top}`); } slow.push(`${slug.slice(0, 32)} ${w} ${row.join(' || ')}`); }
 notice('遅い通信', slow);
-
-// 4. 0.111 の記事: 1枚目の画像へ飛ぶ前後で、毎フレーム要素の位置と高さを記録する
-const FR = `window.__f=[];(()=>{let last='';const t=()=>{const root=[...document.querySelectorAll('.znc > div')].pop();const i=root?.querySelector('figure img');if(i){const els=[document.querySelector('h1[data-article-title]'),...document.querySelectorAll('article > div.mx-4 > *'),...document.querySelector('.znc').children,...root.children];const o=els.map(e=>e?Math.round(e.getBoundingClientRect().height):0);const k=o.join()+'|'+Math.round(i.getBoundingClientRect().top+scrollY);if(k!==last){const p=last?last.split('|')[0].split(','):[];const ch=last?o.map((h,n)=>p[n]!=h&&els[n]?els[n].nodeName+'.'+String(els[n].className).slice(0,24)+' '+p[n]+'>'+h+' '+els[n].textContent.replace(/\\s+/g,' ').slice(0,24):'').filter(Boolean):[];__f.push([Math.round(performance.now()),'y='+Math.round(scrollY),'img='+k.split('|')[1],...ch].join(' , '));last=k}}requestAnimationFrame(t)};requestAnimationFrame(t)})();`;
-for (const w of [390, 1280]) {
-  const jump = await tab(async ({ ev, go }) => { await go(`${base}/blogs/herdr-agent-state-in-practice`, 9000);
-    return ev(`(async()=>{const z=ms=>new Promise(r=>setTimeout(r,ms));const n0=__s.length,f0=__f.length;const i=document.querySelector('.znc figure img');const t0=Math.round(performance.now());scrollTo({top:i.getBoundingClientRect().top+scrollY-innerHeight*0.15,behavior:'instant'});await z(5000);return ['飛んだ時刻 '+t0+' 画像の大きさ '+i.getAttribute('width')+'x'+i.getAttribute('height'),...__s.slice(n0).map(x=>'ずれ '+JSON.stringify(x)),...__f.map((x,k)=>(k<f0?'前 ':'後 ')+x)]})()`); }, { vp: V(w), slow: true, obs: OBS + FR }).catch((e) => ['ERR ' + e.message]);
-  notice('画像へ飛んだとき ' + w, jump);
+// 4. 画像の位置へ、ページが動き出す前に飛ぶ
+for (const slug of ['herdr-agent-state-in-practice', 'lgtmkit-dev-02-cloudflare-stack']) for (const k of ['before', 'after']) {
+  const r = await tab(async ({ ev, go }) => { await go(`${base}/blogs/${slug}?c=1`, 2500); return ev(`(async()=>{const n0=__s.length;const i=document.querySelector('.znc figure img');scrollTo({top:i.getBoundingClientRect().top+scrollY-innerHeight*0.15,behavior:'instant'});await new Promise(r=>setTimeout(r,8000));const a=__s.slice(n0);return a.reduce((x,y)=>x+y[1],0).toFixed(3)+' '+JSON.stringify(a.sort((x,y)=>y[1]-x[1])[0]??'')})()`); }, { vp: V(390), slow: true, obs: OBS + (k === 'after' ? ADD : '') }).catch((e) => 'ERR ' + e.message);
+  notice(`画像へ飛ぶ ${slug} ${k}`, [r]);
 }
 child.kill(); process.exit(0);

@@ -38,8 +38,7 @@ import path from 'node:path';
 // （Playwright の初回ロードで Noto Sans JP が一切適用されないことを確認）。
 // optional を入れた狙いは CLS 0.219 の抑制だったが、CLS は「改善が必要」レベルで
 // 表示が壊れるわけではないので、字面が出ないほうが損が大きいと判断した。
-// CLS 側はフォールバックのメトリクスで別途対処する。今の local('Arial') + size-adjust は
-// ラテン向けの調整で、Arial にグリフの無い日本語には効いていない。
+// CLS 側は、下の FALLBACK_FACE でフォールバックの幅を合わせて抑えている。
 const CSS_URL = 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&display=swap';
 
 // woff2 を返させるための UA。next/font と同じものを使う
@@ -47,17 +46,46 @@ const CSS_URL = 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100.
 const USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/104.0.0.0 Safari/537.36';
 
-// next/font が Arial のメトリクスから計算していた上書き値。
-// これが無いとフォント読み込み前後で行の高さが変わり、レイアウトがずれる。
-// 値は next/font が生成した CSS からそのまま持ってきている。
-const FALLBACK_FACE = `@font-face {
-  font-family: 'Noto Sans JP Fallback';
-  src: local('Arial');
-  ascent-override: 110.73%;
-  descent-override: 27.49%;
-  line-gap-override: 0.00%;
-  size-adjust: 104.76%;
-}`;
+// フォントが届くまで Arial（iPhone・Mac・Windows にある）で表示するときの調整。
+// 幅が Noto Sans JP と違うと、届いたときに改行の位置が変わり、下の文章が動く。
+//
+// 以前は next/font が計算した値（全体を 104.76%、太字の指定なし）をそのまま使っていた。
+// 数字が約5%広く、太字が約5%狭かったため、390px 幅で日付の欄が1行多くなって
+// 届いたときに 28px 縮む記事や、タイトルの行数が変わる記事があった（#788）。
+// 文字・数字・空白と、太字かどうかで分けて幅を合わせている。
+//
+// size-adjust は、同じ文字列を 100px で描いた幅の比（Noto Sans JP ÷ Arial、2026-12-29 実測）。
+//   太さ400: 英字 2106.4/2021.3、数字 555.0/556.2、空白 22.4/27.8
+//   太さ700: 英字 2223.5/2176.2、数字 590.0/556.2、空白 22.7/27.8
+// ascent と descent は size-adjust を掛けたあとに 116.0% と 28.8%（next/font の値と同じ行の高さ）になる。
+// 日本語の文字は Arial に無く、端末の日本語フォントで表示される。1文字の幅は同じなので調整しない。
+const LINE_ASCENT = 116.0;
+const LINE_DESCENT = 28.8;
+const ARIAL = "local('Arial')";
+const ARIAL_BOLD = "local('Arial Bold'), local('Arial-BoldMT')";
+const FALLBACK_FACE = [
+  { weight: 400, src: ARIAL, size: 104.2 },
+  { weight: 400, src: ARIAL, size: 80.6, range: 'U+20' },
+  { weight: 400, src: ARIAL, size: 99.8, range: 'U+30-39' },
+  { weight: 700, src: ARIAL_BOLD, size: 102.2 },
+  { weight: 700, src: ARIAL_BOLD, size: 81.7, range: 'U+20' },
+  { weight: 700, src: ARIAL_BOLD, size: 106.1, range: 'U+30-39' },
+]
+  .map(({ weight, src, size, range }) =>
+    [
+      '@font-face {',
+      "  font-family: 'Noto Sans JP Fallback';",
+      `  font-weight: ${weight};`,
+      `  src: ${src};`,
+      `  ascent-override: ${((LINE_ASCENT / size) * 100).toFixed(2)}%;`,
+      `  descent-override: ${((LINE_DESCENT / size) * 100).toFixed(2)}%;`,
+      '  line-gap-override: 0.00%;',
+      `  size-adjust: ${size.toFixed(2)}%;`,
+      ...(range ? [`  unicode-range: ${range};`] : []),
+      '}',
+    ].join('\n')
+  )
+  .join('\n');
 
 const FONT_DIR = path.join('public', 'fonts', 'noto-sans-jp');
 const CSS_OUT = path.join('styles', 'noto-sans-jp.css');
