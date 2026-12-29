@@ -31,6 +31,14 @@ const KATEX_CSS_HREF = (() => {
   return `/vendor/katex/${version}/katex.min.css`;
 })();
 
+// Noto Sans JP の @font-face を、URL の決まった1つのファイルとしても配る（#791）。
+// worker/ogImages.js が Cloudflare のブラウザで OGP 画像を描くときに読む。サイト自体は styles/ のほうを使う。
+// public/noto-sans-jp.css は .gitignore 済み
+require('node:fs').copyFileSync(
+  require('node:path').join(__dirname, 'styles', 'noto-sans-jp.css'),
+  require('node:path').join(__dirname, 'public', 'noto-sans-jp.css')
+);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // メタデータ（title・canonical・OGP など）を、どの閲覧者にも <head> に入れて返す。

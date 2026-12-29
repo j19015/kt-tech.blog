@@ -39,7 +39,7 @@ Notion で書いた記事を、Next.js 16 を OpenNext でビルドし、Cloudfl
 | 秘密情報 | 1Password CLI（`op run`）、GitHub Secrets、Worker の Secret |
 | CI/CD | GitHub Actions |
 | 分析 | Google Analytics |
-| OGP | `next/og` で記事ごとに動的生成 |
+| OGP | アイキャッチに記事タイトルを重ねた JPEG。デプロイのときは GitHub Actions の Chrome、デプロイのあとに公開した記事は Worker の 15 分ごとの定期実行（`worker/ogImages.js`、Cloudflare Browser Run）で作り、R2 に置く |
 
 ## 主な機能
 
@@ -58,7 +58,7 @@ Notion で書いた記事を、Next.js 16 を OpenNext でビルドし、Cloudfl
 
 **配信・SEO**
 - RSS (`/feed.xml`)、サイトマップ (`sitemap.ts`)、`robots.ts`、アドレスバー検索用の `opensearch.xml`
-- 記事タイトル入りの OGP 画像を動的生成
+- 記事タイトル入りの OGP 画像を自動で作る
 - AI ツール向けの `/llms.txt`（記事一覧から自動生成）と記事の Markdown 版 (`/blogs/{slug}/md`)、PWA (`manifest.json`)
 
 ## 開発

@@ -48,6 +48,8 @@ next-env.d.ts
 
 # next.config.js がビルドのたびに node_modules から写す（KaTeX の CSS とフォント。#619）
 /public/vendor/
+# next.config.js がビルドのたびに styles/ から写す（#791）
+/public/noto-sans-jp.css
 
 # デプロイのたびに scripts/generate-image-sizes.mjs が作る（#450）
 /public/image-sizes.json

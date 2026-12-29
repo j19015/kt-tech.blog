@@ -1,8 +1,9 @@
-// Worker の入口（#730）。OpenNext が作る .open-next/worker.js を包み、次の4つをする。
+// Worker の入口（#730）。OpenNext が作る .open-next/worker.js を包み、次の5つをする。
 // 1. 「見つかりません」の応答を、ステータス 404・キャッシュ 60 秒にして返す
 // 2. ページのキャッシュの期限を、古いページをすぐ返して裏で描き直す書き方に直す（#768。下の withCdnCacheControl）
 // 3. 完成した記事ページを R2 に置き、キャッシュに無いときは描かずに返す（#787。pageStore.js）
 // 4. 15分ごとの定期実行で、Notion で直した記事のページを入れ替える（#777。refresh.js）
+// 5. 同じ定期実行で、新しい記事のタイトル入り OGP 画像を作る（#791。ogImages.js）
 //
 // next.config.js の Cache-Control（/blogs/:path* などは s-maxage=86400）は「見つかりません」の応答にも付く。
 // 公開直後の記事を開くと、Worker の記事一覧のキャッシュ（最大5分）が古いので「見つかりません」になり、
@@ -19,6 +20,7 @@
 // 使うようにしたら、ここから export し直すこと。
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import handler from '../.open-next/worker.js';
+import { makeOgImages } from './ogImages.js';
 import { articleSlug, readPage, rebuildPage, savePage } from './pageStore.js';
 import { refreshEditedArticles } from './refresh.js';
 
@@ -81,7 +83,12 @@ export default class extends WorkerEntrypoint {
   // ページのキャッシュは入口（entrypoint）ごとに分かれている。ページを返すのと同じ default に置くこと
   async scheduled(controller) {
     const { env, ctx } = this;
-    await refreshEditedArticles(controller, env, ctx.exports.default, (request) => render(request, env, ctx));
+    try {
+      await refreshEditedArticles(controller, env, ctx.exports.default, (request) => render(request, env, ctx));
+    } finally {
+      // 画像を作れなくても、ページの入れ替えとページの表示には影響させない
+      await makeOgImages(controller, env).catch((error) => console.warn(`[og] 画像を作れない: ${error}`));
+    }
   }
 }
 

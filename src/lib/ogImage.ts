@@ -10,7 +10,7 @@ import { matchOgImage, runtimeOgImages, type OgImageEntry } from '@/lib/ogManife
  * リポジトリにある og-images.json は空で、中身が入るのはデプロイ（と PR Check）のビルドのときだけ。
  *
  * 一覧に無い記事と、画像を作ったあとに Notion でタイトルかアイキャッチを変えた記事は、
- * R2 に置いた一覧（src/lib/ogManifest.ts）を見る。og-images.yml が1時間ごとに、足りない画像を作って
+ * R2 に置いた一覧（src/lib/ogManifest.ts）を見る。worker/ogImages.js が15分ごとに、足りない画像を作って
  * この一覧を書き換える（#791）。そこにも無ければ、今のアイキャッチをそのまま使う。
  * 古いタイトルの画像は出さない。
  *

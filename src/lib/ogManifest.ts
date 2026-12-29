@@ -2,7 +2,7 @@
  * R2 に置いた OGP 画像の一覧を、実行中に読む（#791）。
  *
  * ビルドに入る src/generated/og-images.json には、デプロイのあとに公開した記事が載っていない。
- * og-images.yml が1時間ごとに画像を作って images/og/manifest.json を書き換えるので、
+ * worker/ogImages.js が15分ごとに画像を作って images/og/manifest.json を書き換えるので、
  * ビルドの一覧に合うものが無い記事だけ、こちらを見る。
  *
  * scripts/og-manifest.test.mjs からも読むので、ほかのファイルを import しないこと。

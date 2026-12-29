@@ -16,6 +16,9 @@
  * 有料プランに含まれる月3,000万ミリ秒の近くまで使っている（2026-12 に計測）。
  * GitHub Actions の Chrome なら、サイトと同じフォントで描けて、配信のときは R2 の画像を返すだけで済む。
  *
+ * デプロイのあとに公開した記事の分は、worker/ogImages.js が15分ごとに、同じ HTML（og-image-template.mjs）を
+ * Cloudflare の Browser Run で描いて作る（#791）。
+ *
  * 1枚ごとの失敗では止めない。作れなかった記事は一覧に載らず、今までどおりアイキャッチが使われる。
  *
  * 使い方:
@@ -24,24 +27,26 @@
  *     R2 には置かず、指定した記事の画像を手元に書き出す（PR Check が使う。NOTION_API_KEY だけでよい）
  */
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { metaTitleOf } from '../src/lib/metaTitle.ts';
-import { HEIGHT, TEMPLATE_VERSION, WIDTH, renderCard } from './og-image-template.mjs';
+import {
+  IMAGE_CACHE_CONTROL,
+  IMAGE_HOST,
+  JPEG_QUALITY,
+  MANIFEST_CACHE_CONTROL,
+  MANIFEST_KEY,
+  PREFIX,
+  cardOf,
+  imageEntry,
+  manifestEntry,
+} from './og-image-card.mjs';
+import { HEIGHT, WIDTH, renderCard } from './og-image-template.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = path.join(ROOT, 'src/generated/og-images.json');
-const PREFIX = 'images/og/';
-/** src/lib/ogManifest.ts と worker/refresh.js が読む */
-const MANIFEST_KEY = `${PREFIX}manifest.json`;
-const IMAGE_HOST = 'img.kt-tech.blog';
-/** src/lib/eyecatch.ts の R2_PUBLIC_HOST と同じ */
-const R2_PUBLIC_HOST = 'pub-9d03846db4364486bb0806774184931a.r2.dev';
-const JPEG_QUALITY = 88;
 
 const { NOTION_API_KEY, NOTION_DATABASE_ID, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID } = process.env;
 const sampleAt = process.argv.indexOf('--sample');
@@ -70,8 +75,6 @@ async function request(url, init = {}) {
 
 // ------------------------------------------------ Notion
 
-const plain = (rich = []) => rich.map((t) => t.plain_text ?? '').join('');
-
 async function publishedPosts() {
   const posts = [];
   let cursor;
@@ -90,28 +93,7 @@ async function publishedPosts() {
       }),
     });
     const data = await res.json();
-    for (const { id, properties: props } of data.results) {
-      // Notion の「カバー画像」は URL の期限が短く、毎回変わる。Eyecatch の欄にある R2 の画像だけを使う
-      const eyecatch = (props.Eyecatch?.url ?? '').replace(`https://${R2_PUBLIC_HOST}/`, `https://${IMAGE_HOST}/`);
-      if (!eyecatch.startsWith(`https://${IMAGE_HOST}/`)) continue;
-      const title = metaTitleOf({
-        title: plain(props.Title?.title),
-        seoTitle: plain(props['SEO Title']?.rich_text).trim(),
-        categoryName: props.Category?.select?.name,
-      });
-      if (!title) continue;
-      const hash = createHash('sha256')
-        .update(JSON.stringify([TEMPLATE_VERSION, title, eyecatch]))
-        .digest('hex')
-        .slice(0, 12);
-      posts.push({
-        id,
-        slug: plain(props.Slug?.rich_text),
-        title,
-        eyecatch,
-        key: `${PREFIX}${id.replace(/-/g, '')}-${hash}.jpg`,
-      });
-    }
+    posts.push(...data.results.map(cardOf).filter(Boolean));
     cursor = data.has_more ? data.next_cursor : undefined;
   } while (cursor);
   return posts;
@@ -155,7 +137,7 @@ async function publishManifest(bucket, images) {
   if (current.ok && (await current.text()) === body) return false;
   await request(`${r2Base}/${bucket}/objects/${MANIFEST_KEY}`, {
     method: 'PUT',
-    headers: { ...r2Headers, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' },
+    headers: { ...r2Headers, 'Content-Type': 'application/json', 'Cache-Control': MANIFEST_CACHE_CONTROL },
     body,
   });
   return true;
@@ -164,8 +146,7 @@ async function publishManifest(bucket, images) {
 async function upload(bucket, key, body) {
   await request(`${r2Base}/${bucket}/objects/${key}`, {
     method: 'PUT',
-    // 中身が変わるとファイル名も変わるので、長く持たせてよい
-    headers: { ...r2Headers, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' },
+    headers: { ...r2Headers, 'Content-Type': 'image/jpeg', 'Cache-Control': IMAGE_CACHE_CONTROL },
     body,
   });
 }
@@ -338,14 +319,12 @@ async function main() {
     }
   }
 
-  const entry = ({ title, eyecatch, key }) => ({ title, eyecatch, url: `https://${IMAGE_HOST}/${key}` });
   available.sort((a, b) => a.id.localeCompare(b.id));
-  const manifest = Object.fromEntries(available.map((post) => [post.id, entry(post)]));
+  const manifest = Object.fromEntries(available.map((post) => [post.id, imageEntry(post)]));
   await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
   if (bucket) {
-    // slug と createdAt は、画像ができた記事の古いページを消すために worker/refresh.js が使う
     const published = Object.fromEntries(
-      available.map((post) => [post.id, { ...entry(post), slug: post.slug, createdAt: existing.get(post.key) }])
+      available.map((post) => [post.id, manifestEntry(post, existing.get(post.key))])
     );
     const changed = await publishManifest(bucket, published);
     console.log(`R2 の一覧: ${changed ? '更新した' : '変わりなし'}`);

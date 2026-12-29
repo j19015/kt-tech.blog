@@ -108,6 +108,8 @@ export function renderCard({ title, eyecatch, assetBase = '' }) {
     }
     return { size: 40, clamped: true };
   })();
+  // worker/ogImages.js が使う Browser Run は、この目印が付くまで撮るのを待つ。失敗したときは付けない
+  window.cardReady.then(() => { document.documentElement.dataset.card = 'ready'; }, () => {});
 </script>
 </body>
 </html>`;

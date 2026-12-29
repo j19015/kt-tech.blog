@@ -8,7 +8,7 @@ interface CloudflareEnv {
   DB?: D1Database;
   /** Turnstile のシークレット。Worker の Secret に置く */
   TURNSTILE_SECRET_KEY?: string;
-  // 完成した記事ページの置き場 PAGES（R2: kt-tech-blog-pages）は worker/ だけが使うので、型は書かない
+  // 記事ページの置き場 PAGES（R2）と、OGP 画像用の BROWSER・IMAGES は、worker/ だけが使うので型は書かない
 }
 
 // D1 の型は @cloudflare/workers-types にあるが、入れると fetch / Response などの
