@@ -65,6 +65,7 @@ kt-tech.blogは、Next.js 16とTypeScriptで構築された技術ブログサイ
   - `Cache-Control` の `s-maxage` のままだと stale を返さず、描画が終わるまで読者を待たせる（EXPIRED、#686）
   - `cross_version_cache` でデプロイ後もキャッシュを使い続ける。本番の見た目を確かめるときは、毎回違うクエリ（`?check=1` など）を付けると新しいビルドのページが出る（#768）
   - ゾーンのパージ（API・ダッシュボード）は Workers Caching に効かない
+- Notion で直した記事は、15分ごとの定期実行（Cron Trigger、`worker/refresh.js`）がキャッシュから消す。直してから新しいページが出るまで16〜31分（#777）。結果は Workers Logs の `[refresh]` の行に出る
 - ゾーンの Cache Rule（7日）は Pages 時代のもので、Worker の応答には効かない
 - デプロイ時にゾーンのキャッシュ（画像など）を全パージ→全ページを一度開く（CI/CDで自動実行。新しくなるのは GitHub Actions に近い拠点だけ）
 - 前のビルドの `/_next/static/` のファイルは、配信をやめてから30日はデプロイのたびに足して上げ続ける（`scripts/retain-static-assets.mjs`、一覧は本番の `/static-history.json`。#733）

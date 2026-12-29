@@ -39,6 +39,10 @@
     "enabled": true,
     "cross_version_cache": true
   },
+  // 15分ごとに Notion を見て、直した記事の古いページをキャッシュから消す（#777。worker/refresh.js）
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  },
   "observability": {
     "enabled": true
   },
