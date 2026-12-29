@@ -16,6 +16,7 @@
 // .open-next/worker.js はビルドで作られる。wrangler がこのファイルごと esbuild でまとめる。
 // OpenNext の Durable Object（DOQueueHandler など）は使っていないので、re-export しない。
 // 使うようにしたら、ここから export し直すこと。
+import { WorkerEntrypoint } from 'cloudflare:workers';
 import handler from '../.open-next/worker.js';
 import { refreshEditedArticles } from './refresh.js';
 
@@ -26,8 +27,9 @@ const HEAD_END = '</head>';
 // head がこれより長いことはないので、ここまで読んで見つからなければ普通のページとして返す
 const MAX_SCAN_BYTES = 256 * 1024;
 
-export default {
-  async fetch(request, env, ctx) {
+export default class extends WorkerEntrypoint {
+  async fetch(request) {
+    const { env, ctx } = this;
     const response = await handler.fetch(request, env, ctx);
     if (response.status === 404) return notFound(response.body, response);
     if (!isStreamedHtml(response)) return withCdnCacheControl(response);
@@ -69,13 +71,23 @@ export default {
     if (marker === '404') return notFound(body, response);
     if (marker === '503') return unavailable(body, response);
     return withCdnCacheControl(new Response(body, response));
-  },
+  }
+
+  /**
+   * ページのキャッシュを消す。scheduled の中で直接 ctx.cache.purge() を呼ぶと、成功と返るのに何も消えない
+   * （2026-12-29 に本番と試験用の Worker で確認）。ctx.exports からこの関数を呼び直すと消える。
+   * RPC なので、外からの HTTP では呼べない
+   */
+  async purge(options) {
+    // `wrangler dev` では ctx.cache が無いことがある
+    return this.ctx.cache ? this.ctx.cache.purge(options) : { success: true, errors: [] };
+  }
 
   // ページのキャッシュは入口（entrypoint）ごとに分かれている。ページを返すのと同じ default に置くこと
-  async scheduled(controller, env, ctx) {
-    await refreshEditedArticles(controller, env, ctx);
-  },
-};
+  async scheduled(controller) {
+    await refreshEditedArticles(controller, this.env, this.ctx.exports.default);
+  }
+}
 
 function isStreamedHtml(response) {
   if (response.status !== 200 || !response.body) return false;
