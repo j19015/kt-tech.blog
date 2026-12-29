@@ -14,7 +14,7 @@ const ws = new WebSocket(ep); await new Promise((r) => (ws.onopen = r));
 const pending = new Map(); let id = 0;
 ws.onmessage = ({ data }) => { const m = JSON.parse(data); if (m.id) { pending.get(m.id)?.(m); pending.delete(m.id); } };
 const send = (method, params = {}, sessionId) => new Promise((res, rej) => { const i = ++id; const t = setTimeout(() => rej(new Error(method + ' timeout')), 120000); pending.set(i, (m) => { clearTimeout(t); m.error ? rej(new Error(m.error.message)) : res(m.result); }); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
-const OBS = `window.__s=[];new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)__s.push([e.startTime,e.value,(e.sources||[]).slice(0,2).map(s=>{const n=s.node;return n?(n.nodeName+'.'+String(n.className||'').slice(0,30)):'?'}).join('+')])}).observe({type:'layout-shift',buffered:true});`;
+const OBS = `window.__s=[];new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)__s.push([e.startTime,e.value,(e.sources||[]).slice(0,2).map(s=>{const n=s.node;return n?(n.nodeName+'.'+String(n.className||'').slice(0,24)+'['+Math.round(s.previousRect.y)+'>'+Math.round(s.currentRect.y)+' h'+Math.round(s.previousRect.height)+'>'+Math.round(s.currentRect.height)+'] '+String(n.textContent||'').slice(0,14)):'?'}).join('+')])}).observe({type:'layout-shift',buffered:true});`;
 const cls = (s) => { let best = 0, cur = 0, first = 0, last = 0; for (const [t, v] of s) { if (t - last < 1000 && t - first < 5000) cur += v; else { cur = v; first = t; } last = t; best = Math.max(best, cur); } return best; };
 async function run(url, vp) {
   const { browserContextId } = await send('Target.createBrowserContext');
@@ -29,27 +29,26 @@ async function run(url, vp) {
     await s('Page.navigate', { url });
     await sleep(6000);
     const ev = async (expression) => (await s('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
-    // 読者が画像の手前まで読み進む動き（1画面の7割ずつ）
-    await ev(`(async()=>{const z=ms=>new Promise(r=>setTimeout(r,ms));const end=()=>{const a=[...document.querySelectorAll('.znc img')].filter(i=>!i.closest('.link-card')).pop();return a?a.getBoundingClientRect().bottom+scrollY+innerHeight/2:0};const t0=Date.now();while(scrollY+innerHeight<end()&&Date.now()-t0<30000){scrollBy(0,innerHeight*0.7);await z(500)}})()`);
-    await sleep(4000);
+    const early = cls(await ev('window.__s'));
+    await ev(`(async()=>{const z=ms=>new Promise(r=>setTimeout(r,ms));const is=[...document.querySelectorAll('.znc img')].filter(i=>!i.closest('.link-card')&&!i.closest('.embed'));for(const i of is.slice(0,6)){document.documentElement.style.scrollBehavior='auto';scrollTo(0,i.getBoundingClientRect().top+scrollY-innerHeight*0.15);for(let t=0;t<40&&!(i.complete&&i.naturalWidth);t++)await z(200);await z(1300)}})()`);
     const shifts = await ev('window.__s');
     const imgs = await ev(`[...document.querySelectorAll('.znc img')].filter(i=>!i.closest('.link-card')&&!i.closest('.embed')).map(i=>[i.getAttribute('width'),i.clientWidth,i.clientHeight,i.naturalWidth,i.naturalHeight,i.complete,i.currentSrc.split('/').slice(2,4).join('/')])`);
-    return { cls: cls(shifts), top: shifts.sort((a, b) => b[1] - a[1]).slice(0, 2), imgs: imgs ?? [] };
+    return { early, cls: cls(shifts), top: shifts.sort((a, b) => b[1] - a[1]).slice(0, 2), imgs: imgs ?? [] };
   } finally { await send('Target.disposeBrowserContext', { browserContextId }).catch(() => {}); }
 }
 const SP = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
 const PC = { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false };
+const sizes = JSON.parse(await (await import('node:fs/promises')).readFile('src/generated/image-sizes.json', 'utf8'));
 const counts = [];
-for (let i = 0; i < slugs.length; i += 4) counts.push(...await Promise.all(slugs.slice(i, i + 4).map(async (slug) => {
-  try { const h = await (await fetch(`${base}/blogs/${slug}?m=${label}`)).text(); const im = [...h.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
-    const body = im.filter((t) => /loading="lazy" decoding="async"/.test(t) && !/link-card|i\.ytimg/.test(t));
-    return { slug, n: body.length, sized: body.filter((t) => / width="/.test(t)).length, un: body.filter((t) => !/ width="/.test(t)).map((t) => t.match(/src="([^"?]*)/)?.[1]) };
-  } catch { return { slug, n: -1, sized: 0, un: [] }; } })));
+for (let i = 0; i < slugs.length; i += 3) counts.push(...await Promise.all(slugs.slice(i, i + 3).map(async (slug) => {
+  const res = await fetch(`${base}/blogs/${slug}${label === 'before' ? '' : '?m=' + label}`); const h = await res.text();
+  const body = [...h.matchAll(/<img [^>]*>/g)].map((m) => m[0]).filter((t) => /src="(\/api\/notion-image|[^"]*)/.test(t) && !/link-card|i\.ytimg|eyecatch|meow_koki|data:image/.test(t));
+  return { slug, st: res.status, n: body.length, sized: body.filter((t) => / width="/.test(t)).length, un: body.filter((t) => !/ width="/.test(t)).map((t) => t.match(/src="([^"?]*)/)?.[1]) };
+})));
 const withImg = counts.filter((c) => c.n > 0);
-const hosts = {}; for (const c of withImg) for (const u of c.un) { const h = u.startsWith('/') ? 'notion' : u.split('/')[2]; hosts[h] = (hosts[h] ?? 0) + 1; }
-console.log(`::notice::CLS-COUNT ${label} 記事${slugs.length} 画像あり${withImg.length} 画像${withImg.reduce((a, c) => a + c.n, 0)} 大きさあり${withImg.reduce((a, c) => a + c.sized, 0)} 失敗${counts.filter((c) => c.n < 0).length} 大きさ無しの配信元${JSON.stringify(hosts)} ${withImg.filter((c) => c.un.length).slice(0, 12).map((c) => c.slug + ':' + c.un[0]).join(' ')}`);
+console.log(`::notice::CLS-COUNT ${label} 記事${slugs.length} 200以外${counts.filter((c) => c.st !== 200).length} 本文画像のある記事${withImg.length} 画像${withImg.reduce((a, c) => a + c.n, 0)} 大きさあり${withImg.reduce((a, c) => a + c.sized, 0)} 大きさ無し: ${withImg.filter((c) => c.un.length).slice(0, 15).map((c) => c.slug + ':' + c.un[0]).join(' ')}`);
 const must = ['lgtmkit-dev-02-cloudflare-stack', 'lgtmkit-dev-03-upload-and-moderation'];
-const pick = [...must, ...withImg.map((c) => c.slug).filter((s) => !must.includes(s)).filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 6)) === 0).slice(0, 6)];
+const pick = [...must, 'claude-code-skill-inspection', ...withImg.filter((c) => !must.includes(c.slug) && c.un.concat(['']).every((u) => !u.startsWith('/api'))).map((c) => c.slug).filter((s) => !/lgtmkit/.test(s)).slice(0, 3)];
 const lines = []; let bad = [];
 const one = async (slug) => {
   const out = [slug];
@@ -58,7 +57,7 @@ const one = async (slug) => {
       const off = r.imgs.filter(([, cw, ch, nw, nh]) => nw && cw && Math.abs(cw / ch - nw / nh) / (nw / nh) > 0.01);
       const wide = r.imgs.filter(([, cw]) => cw > vp.width);
       if (off.length || wide.length) bad.push(`${slug}/${n}:${JSON.stringify(off.slice(0, 2))}`);
-      out.push(`${n}=${r.cls.toFixed(3)} 画像${r.imgs.filter((i) => i[3]).length}/${r.imgs.length} ${r.top.map((t) => t[1].toFixed(2) + t[2]).join(',')}`);
+      out.push(`${n}=${r.cls.toFixed(3)}(読み込み時${r.early.toFixed(3)}) 画像${r.imgs.filter((i) => i[3]).length}/${r.imgs.length} ${r.top.map((t) => t[1].toFixed(2) + t[2]).join(',')}`);
       if (must.includes(slug)) out.push(JSON.stringify(r.imgs.map((i) => i.slice(0, 5).join('x'))));
     } catch (e) { out.push(`${n}=ERR ${e.message}`); }
   }
