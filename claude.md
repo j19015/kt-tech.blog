@@ -247,8 +247,8 @@ NEXT_PUBLIC_R2_BUCKET_URL=xxx    # R2パブリックURL
     「無い」とする。Notion のエラーは notFound にせず error.tsx に回す（#570）
 12. **色**: `--foreground` / `--background`（shadcn のトークン、値は slate）に一本化。
     `--foreground-rgb` 系は廃止済み
-13. **CSP**: `next.config.js` に Report-Only で入れてある。配信環境の Console に違反が
-    出なくなったら `Content-Security-Policy` にキー名を変えて有効化する
+13. **CSP**: `next.config.js` で強制している（#573）。外部のスクリプト・通信先・埋め込み先を足すときは、
+    CSP の許可も足す。止まったものは Workers Logs の `[csp-report]` で見られる
 
 ## 「参考になった」（D1）の運用
 

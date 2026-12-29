@@ -1,12 +1,13 @@
 export const dynamic = 'force-dynamic';
 
 /**
- * CSP（Report-Only）の違反を受け取って Worker のログに出す（#573）。
+ * CSP の違反を受け取って Worker のログに出す（#573）。
  *
  * next.config.js の CSP に `report-uri /api/csp-report` と `report-to csp` を付けている。
  * ブラウザは違反のたびにここへ POST するので、Cloudflare の Workers Logs
- * （または `npx wrangler tail`）で「どのページで・何が止まるか」を
- * 集められる。違反が出なくなったのを確かめてから Content-Security-Policy に切り替える。
+ * （または `npx wrangler tail`）で「どのページで・何が止まったか」を
+ * 見られる。CSP は強制しているので、正しい読み込みが止まっていたら next.config.js の許可に足す。
+ * ブラウザの拡張機能が起こした違反（sourceFile が moz-extension など）も届くが、許可は要らない。
  *
  * 保存はしない。ログに出すのは違反の中身（ページ・ディレクティブ・止まったURL）だけで、
  * IP や User-Agent は出さない。
