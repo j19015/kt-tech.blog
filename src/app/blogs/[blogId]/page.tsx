@@ -84,6 +84,8 @@ import { SeriesCarousel } from '@/components/Series/SeriesCarousel';
 import { ArticleAside } from '@/components/ArticleAside/ArticleAside';
 import { ArticleSummary } from '@/components/ArticleSummary/ArticleSummary';
 import { toCustomHost } from '@/lib/eyecatch';
+import { addImageSizes } from '@/lib/imageSize';
+import imageSizes from '@/generated/image-sizes.json';
 import { metaTitleOf } from '@/lib/metaTitle';
 import { OG_IMAGE_SIZE, ogImageUrl } from '@/lib/ogImage';
 import { ArticleChangelog } from '@/components/ArticleSummary/ArticleChangelog';
@@ -402,6 +404,8 @@ const renderArticleHtml = cache(async (body: string): Promise<string> => {
     /<img(?![^>]*loading=)/g,
     '<img loading="lazy" decoding="async"'
   );
+  // 読み込む前から場所を空けておき、画像が出たときに下の文章がずれないようにする（#450）
+  processedHtml = addImageSizes(processedHtml, imageSizes);
 
   // alt付きの単独画像を figure/figcaption にしてキャプションを表示する。
   // img は置換要素なので ::after でキャプションを出すことはできない。
