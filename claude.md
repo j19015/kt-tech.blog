@@ -66,7 +66,12 @@ kt-tech.blogは、Next.js 16とTypeScriptで構築された技術ブログサイ
   - `Cache-Control` の `s-maxage` のままだと stale を返さず、描画が終わるまで読者を待たせる（EXPIRED、#686）
   - `cross_version_cache` でデプロイ後もキャッシュを使い続ける。本番の見た目を確かめるときは、毎回違うクエリ（`?check=1` など）を付けると新しいビルドのページが出る（#768）
   - ゾーンのパージ（API・ダッシュボード）は Workers Caching に効かない
-- Notion で直した記事は、15分ごとの定期実行（Cron Trigger、`worker/refresh.js`）がキャッシュから消す。直してから新しいページが出るまで16〜31分（#777）。結果は Workers Logs の `[refresh]` の行に出る
+- 記事ページは、完成した HTML を R2（`kt-tech-blog-pages`）にも置く（#787、`worker/pageStore.js`）。近くの拠点のキャッシュに無いときは、描かずに R2 のページを返す
+  - 1時間より古いページと、前のデプロイのページは、返したあとで描き直す。関連記事や新着の欄は、その分だけ遅れて入れ替わる
+  - R2 から返したかは応答ヘッダー `X-Page-Store`（`hit` / `stale` / `miss`）で分かる。`?check=1` のような知らないクエリが付いた URL は必ず描く（ヘッダーは付かない）。読者を待たせた時間は Workers Logs の `[page-store]` の行に出る
+  - 記事の head の `<meta name="kt:edited">` は、R2 のページが直す前の記事から描いたものかを見分けるための目印。消さないこと
+  - バケットの中身は消してよい。次の表示で作り直される
+- Notion で直した記事は、15分ごとの定期実行（Cron Trigger、`worker/refresh.js`）が描き直して R2 のページを入れ替え、キャッシュから消す。直してから新しいページが出るまで17〜32分（#777）。公開をやめた記事は R2 からも消す。結果は Workers Logs の `[refresh]` の行に出る
 - ゾーンの Cache Rule（7日）は Pages 時代のもので、Worker の応答には効かない
 - デプロイ時にゾーンのキャッシュ（画像など）を全パージ→全ページを一度開く（CI/CDで自動実行。新しくなるのは GitHub Actions に近い拠点だけ）
 - 前のビルドの `/_next/static/` のファイルは、配信をやめてから30日はデプロイのたびに足して上げ続ける（`scripts/retain-static-assets.mjs`、一覧は本番の `/static-history.json`。#733）

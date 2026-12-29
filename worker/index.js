@@ -1,7 +1,8 @@
-// Worker の入口（#730）。OpenNext が作る .open-next/worker.js を包み、次の3つをする。
+// Worker の入口（#730）。OpenNext が作る .open-next/worker.js を包み、次の4つをする。
 // 1. 「見つかりません」の応答を、ステータス 404・キャッシュ 60 秒にして返す
 // 2. ページのキャッシュの期限を、古いページをすぐ返して裏で描き直す書き方に直す（#768。下の withCdnCacheControl）
-// 3. 15分ごとの定期実行で、Notion で直した記事の古いページをキャッシュから消す（#777。refresh.js）
+// 3. 完成した記事ページを R2 に置き、キャッシュに無いときは描かずに返す（#787。pageStore.js）
+// 4. 15分ごとの定期実行で、Notion で直した記事のページを入れ替える（#777。refresh.js）
 //
 // next.config.js の Cache-Control（/blogs/:path* などは s-maxage=86400）は「見つかりません」の応答にも付く。
 // 公開直後の記事を開くと、Worker の記事一覧のキャッシュ（最大5分）が古いので「見つかりません」になり、
@@ -18,6 +19,7 @@
 // 使うようにしたら、ここから export し直すこと。
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import handler from '../.open-next/worker.js';
+import { articleSlug, readPage, rebuildPage, savePage } from './pageStore.js';
 import { refreshEditedArticles } from './refresh.js';
 
 const NOT_FOUND_CACHE_CONTROL = 'public, s-maxage=60, max-age=0';
@@ -30,47 +32,40 @@ const MAX_SCAN_BYTES = 256 * 1024;
 export default class extends WorkerEntrypoint {
   async fetch(request) {
     const { env, ctx } = this;
-    const response = await handler.fetch(request, env, ctx);
-    if (response.status === 404) return notFound(response.body, response);
-    if (!isStreamedHtml(response)) return withCdnCacheControl(response);
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    const head = [];
-    let text = '';
-    let size = 0;
-    let done = false;
-    while (!STATUS_MARKER.test(text) && !text.includes(HEAD_END) && size < MAX_SCAN_BYTES) {
-      const chunk = await reader.read();
-      if (chunk.done) {
-        done = true;
-        break;
+    const slug = env.PAGES ? articleSlug(request) : undefined;
+    const startedAt = Date.now();
+    // 読者を待たせた時間を Workers Logs で比べられるようにする（#787）
+    const log = (state) => console.log(`[page-store] ${state} ${Date.now() - startedAt}ms ${slug}`);
+    if (slug) {
+      const page = await readPage(env, slug);
+      if (page) {
+        log(page.outdated ? 'stale' : 'hit');
+        if (page.outdated) {
+          ctx.waitUntil(
+            rebuildPage(env, slug, new URL(request.url).origin, (req) => render(req, env, ctx)).catch((error) =>
+              console.warn(`[page-store] ${slug} を描き直せない: ${error}`)
+            )
+          );
+        }
+        return withCdnCacheControl(page.response, page.outdated ? OUTDATED_FRESH_SECONDS : PAGE_FRESH_SECONDS);
       }
-      head.push(chunk.value);
-      size += chunk.value.byteLength;
-      text += decoder.decode(chunk.value, { stream: true });
     }
 
-    // 読んだ分を先に流し、残りは元のストリームから続けて流す
-    const body = new ReadableStream({
-      start(controller) {
-        for (const chunk of head) controller.enqueue(chunk);
-        if (done) controller.close();
-      },
-      async pull(controller) {
-        const chunk = await reader.read();
-        if (chunk.done) controller.close();
-        else controller.enqueue(chunk.value);
-      },
-      cancel(reason) {
-        return reader.cancel(reason);
-      },
-    });
-
-    const marker = STATUS_MARKER.exec(text)?.[1];
-    if (marker === '404') return notFound(body, response);
-    if (marker === '503') return unavailable(body, response);
-    return withCdnCacheControl(new Response(body, response));
+    const response = await render(request, env, ctx);
+    // クエリの付いた URL のページは置かない（Next.js が URL をページに書き込むことがあるため）
+    if (!slug || new URL(request.url).search || response.status !== 200 || !response.body) {
+      return withCdnCacheControl(response);
+    }
+    log('miss');
+    const [body, copy] = response.body.tee();
+    ctx.waitUntil(
+      savePage(env, slug, new Response(copy, response)).catch((error) =>
+        console.warn(`[page-store] ${slug} を置けない: ${error}`)
+      )
+    );
+    const forReader = new Response(body, response);
+    forReader.headers.set('X-Page-Store', 'miss');
+    return withCdnCacheControl(forReader);
   }
 
   /**
@@ -85,8 +80,54 @@ export default class extends WorkerEntrypoint {
 
   // ページのキャッシュは入口（entrypoint）ごとに分かれている。ページを返すのと同じ default に置くこと
   async scheduled(controller) {
-    await refreshEditedArticles(controller, this.env, this.ctx.exports.default);
+    const { env, ctx } = this;
+    await refreshEditedArticles(controller, env, ctx.exports.default, (request) => render(request, env, ctx));
   }
+}
+
+/** ページを描く。「見つかりません」は 404、Notion から取れなかった記事は 503 にして返す */
+async function render(request, env, ctx) {
+  const response = await handler.fetch(request, env, ctx);
+  if (response.status === 404) return notFound(response.body, response);
+  if (!isStreamedHtml(response)) return response;
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  const head = [];
+  let text = '';
+  let size = 0;
+  let done = false;
+  while (!STATUS_MARKER.test(text) && !text.includes(HEAD_END) && size < MAX_SCAN_BYTES) {
+    const chunk = await reader.read();
+    if (chunk.done) {
+      done = true;
+      break;
+    }
+    head.push(chunk.value);
+    size += chunk.value.byteLength;
+    text += decoder.decode(chunk.value, { stream: true });
+  }
+
+  // 読んだ分を先に流し、残りは元のストリームから続けて流す
+  const body = new ReadableStream({
+    start(controller) {
+      for (const chunk of head) controller.enqueue(chunk);
+      if (done) controller.close();
+    },
+    async pull(controller) {
+      const chunk = await reader.read();
+      if (chunk.done) controller.close();
+      else controller.enqueue(chunk.value);
+    },
+    cancel(reason) {
+      return reader.cancel(reason);
+    },
+  });
+
+  const marker = STATUS_MARKER.exec(text)?.[1];
+  if (marker === '404') return notFound(body, response);
+  if (marker === '503') return unavailable(body, response);
+  return new Response(body, response);
 }
 
 function isStreamedHtml(response) {
@@ -118,6 +159,8 @@ function unavailable(body, response) {
 
 /** ページを「新しい」とみなす上限。過ぎたら古いページを返しながら裏で描き直す */
 const PAGE_FRESH_SECONDS = 5 * 60;
+/** R2 の古いページを返したとき（#787）。裏で描き直したページに、次の読者からすぐ入れ替わるように短くする */
+const OUTDATED_FRESH_SECONDS = 10;
 /**
  * 古いページを返してよい期間。
  * 前のビルドのページは前のビルドの /_next/static/ を読む。それを残しているのは配信終了から30日
@@ -137,7 +180,7 @@ const OTHER_FRESH_SECONDS = 24 * 60 * 60;
  * このヘッダーは Cache-Control より優先される。エラーをキャッシュしないよう、
  * next.config.js ではなくここで、200 の応答にだけ付ける。
  */
-function withCdnCacheControl(response) {
+function withCdnCacheControl(response, pageFresh = PAGE_FRESH_SECONDS) {
   if (response.status !== 200) return response;
   const cacheControl = response.headers.get('Cache-Control') ?? '';
   if (/\b(?:private|no-store|no-cache)\b/.test(cacheControl)) return response;
@@ -150,7 +193,7 @@ function withCdnCacheControl(response) {
 
   const contentType = response.headers.get('Content-Type') ?? '';
   const isPage = contentType.includes('text/html') || contentType.includes('text/x-component');
-  const fresh = Math.min(shared, isPage ? PAGE_FRESH_SECONDS : OTHER_FRESH_SECONDS);
+  const fresh = Math.min(shared, isPage ? pageFresh : OTHER_FRESH_SECONDS);
   const stale = isPage ? PAGE_STALE_SECONDS : seconds('stale-while-revalidate');
   // 直すところのない応答（「参考になった」の件数など、短い s-maxage だけのもの）は触らない
   if (fresh === shared && !stale) return response;

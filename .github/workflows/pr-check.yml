@@ -33,7 +33,7 @@ jobs:
       # Notion の誤った自動リンクの判定（#780）と、バッククォートを含むインラインコード、
       # 本文の画像の width と height（#450）、直した記事のページを消す処理（#777）
       - name: Unit test
-        run: node --test scripts/auto-link.test.mjs scripts/inline-code.test.mjs scripts/image-size.test.mjs scripts/refresh.test.mjs scripts/og-manifest.test.mjs
+        run: node --test scripts/auto-link.test.mjs scripts/inline-code.test.mjs scripts/image-size.test.mjs scripts/refresh.test.mjs scripts/page-store.test.mjs scripts/og-manifest.test.mjs
 
       # OGP 画像を4枚だけ作ってみる（#778）。R2 には置かない。書き出した一覧はこのビルドにだけ入り、
       # 下のスモークテストで og:image に使われるかを見る。
@@ -106,6 +106,15 @@ jobs:
               failed=1
             fi
           done
+          # 一度開いた記事は R2（手元の代わり）から返るか（#787）。知らないクエリが付いた URL は必ず描く
+          store_of() { curl -s -o /dev/null -D - -w 'time=%{time_starttransfer}s' "http://localhost:8788$1" | tr -d '\r' | grep -iE '^x-page-store:|^time=' | tr '\n' ' '; }
+          stored=$(store_of /blogs/herdr-mobile-tailscale-ssh)
+          drawn=$(store_of '/blogs/herdr-mobile-tailscale-ssh?check=1')
+          echo "::notice::PAGE-STORE ${stored} / 描いたとき ${drawn}"
+          if ! printf '%s' "$stored" | grep -qi 'x-page-store: hit' || printf '%s' "$drawn" | grep -qi 'x-page-store'; then
+            echo "::error::記事ページが R2 から返っていません（#787）。worker/pageStore.js を見てください"
+            failed=1
+          fi
           # 15分ごとの定期実行が、最後まで動くか（#777）
           cron_code=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:8788/cdn-cgi/handler/scheduled")
           echo "::notice::CRON ${cron_code} $(grep -o '\[refresh\].*' wrangler.log | tail -1 | cut -c1-300)"

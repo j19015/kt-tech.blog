@@ -233,7 +233,7 @@ jobs:
           fi
           # 読者と同じ URL で、キャッシュの当たり方を出す（#768）。HIT / UPDATING なら待たせずに返せている
           for path in / /blogs/herdr-mobile-tailscale-ssh; do
-            cache=$(curl -s -o /dev/null -D - "https://kt-tech.blog${path}" | tr -d '\r' | grep -iE '^(cf-cache-status|age|cf-ray):' | tr '\n' ' ')
+            cache=$(curl -s -o /dev/null -D - "https://kt-tech.blog${path}" | tr -d '\r' | grep -iE '^(cf-cache-status|age|cf-ray|x-page-store):' | tr '\n' ' ')
             echo "::notice::CACHE ${path} ${cache}"
           done
           # og:image の画像が開けるか（#778）。止めずに結果だけ出す
