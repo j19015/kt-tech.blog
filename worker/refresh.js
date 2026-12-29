@@ -16,6 +16,10 @@ export const SETTLE_MS = 16 * 60 * 1000;
  * 定期実行が1回抜けても拾える
  */
 export const LOOKBACK_MS = 60 * 60 * 1000;
+/** OGP 画像の一覧（scripts/generate-og-images.mjs が書く） */
+const OG_MANIFEST_URL = 'https://img.kt-tech.blog/images/og/manifest.json';
+/** 画像ができてから待つ時間。src/lib/ogManifest.ts が一覧を持つ時間（5分）より長くすること */
+export const OG_SETTLE_MS = 6 * 60 * 1000;
 /** 1回の purge に渡せるパスの数 */
 const PURGE_BATCH = 100;
 /** 1回の実行で消す上限（100件 × 5回/分が purge の制限）。まとめて書き換えた日は、次の実行が続きを消す */
@@ -57,6 +61,21 @@ export async function editedPaths({ now, notionKey, databaseId, fetchImpl = fetc
 }
 
 /**
+ * タイトル入りの OGP 画像が最近できた記事のパス（#791）。
+ * 公開してすぐのページは og:image がアイキャッチのままキャッシュに載っているので、描き直させる
+ */
+export async function pathsWithNewOgImage({ now, fetchImpl = fetch }) {
+  const response = await fetchImpl(OG_MANIFEST_URL);
+  if (!response.ok) throw new Error(`OGP 画像の一覧 ${response.status}`);
+  return Object.values(await response.json())
+    .filter(({ slug, createdAt }) => {
+      const age = now - Date.parse(createdAt);
+      return slug && age >= OG_SETTLE_MS && age <= LOOKBACK_MS;
+    })
+    .map(({ slug }) => `/blogs/${encodeURIComponent(slug)}`);
+}
+
+/**
  * 記事のパス。Slug が無い記事はページ ID を使う（libs/notion.ts と同じ）。
  * 「/blogs/」だけを返すと記事が全部消えるので、空の Slug は使わない
  */
@@ -75,12 +94,17 @@ export async function purgePaths(cache, paths) {
 
 /** Cron Trigger の本体。結果は Workers Logs に1行で残す */
 export async function refreshEditedArticles(controller, env, ctx) {
-  const paths = await editedPaths({
-    now: controller.scheduledTime,
-    notionKey: env.NOTION_API_KEY,
-    databaseId: env.NOTION_DATABASE_ID,
-  });
+  const now = controller.scheduledTime;
+  const [edited, withNewImage] = await Promise.all([
+    editedPaths({ now, notionKey: env.NOTION_API_KEY, databaseId: env.NOTION_DATABASE_ID }),
+    // 画像の一覧が読めなくても、直した記事は消す
+    pathsWithNewOgImage({ now }).catch((error) => {
+      console.warn(`[refresh] ${error.message}`);
+      return [];
+    }),
+  ]);
+  const paths = [...new Set([...edited, ...withNewImage])];
   // `wrangler dev` では ctx.cache が無いことがある
   if (paths.length && ctx.cache) await purgePaths(ctx.cache, paths);
-  console.log(`[refresh] ${paths.length ? `キャッシュから消した: ${paths.join(' ')}` : '編集された記事なし'}`);
+  console.log(`[refresh] ${paths.length ? `キャッシュから消した: ${paths.join(' ')}` : '消すページなし'}`);
 }
