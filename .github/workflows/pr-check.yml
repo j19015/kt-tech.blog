@@ -183,14 +183,12 @@ jobs:
             exit 1
           fi
 
-      - name: TMP measure CLS after
-        run: node scripts/tmp-measure-cls.mjs http://localhost:8788 after
-        timeout-minutes: 15
-        continue-on-error: true
-
-      - name: TMP measure CLS before
-        run: node scripts/tmp-measure-cls.mjs https://kt-tech.blog before
-        timeout-minutes: 15
+      - name: TMP measure CLS
+        run: |
+          node scripts/tmp-measure-cls.mjs https://kt-tech.blog before > before.log 2>&1 &
+          node scripts/tmp-measure-cls.mjs http://localhost:8788 after || true
+          wait; cat before.log
+        timeout-minutes: 8
         continue-on-error: true
 
       # Worker のサイズを PR ごとに出す（#668）。

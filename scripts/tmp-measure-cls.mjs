@@ -8,7 +8,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const map = await (await fetch('https://kt-tech.blog/sitemap.xml')).text();
 const slugs = [...map.matchAll(/<loc>https:\/\/kt-tech\.blog\/blogs\/([^<\/]+)<\/loc>/g)].map((m) => m[1]);
 const profile = await mkdtemp(path.join(tmpdir(), 'cls-'));
-const child = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const child = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const ep = await new Promise((res) => { let l = ''; child.stderr.on('data', (c) => { l += c; const m = l.match(/listening on (ws:\S+)/); if (m) res(m[1]); }); });
 const ws = new WebSocket(ep); await new Promise((r) => (ws.onopen = r));
 const pending = new Map(); let id = 0;
@@ -30,7 +30,7 @@ async function run(url, vp) {
     await sleep(6000);
     const ev = async (expression) => (await s('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
     // 読者が画像の手前まで読み進む動き（1画面の7割ずつ）
-    await ev(`(async()=>{const z=ms=>new Promise(r=>setTimeout(r,ms));const end=()=>{const a=document.querySelector('.znc');return a?a.getBoundingClientRect().bottom+scrollY:0};while(scrollY+innerHeight<end()){scrollBy(0,innerHeight*0.7);await z(700)}})()`);
+    await ev(`(async()=>{const z=ms=>new Promise(r=>setTimeout(r,ms));const end=()=>{const a=[...document.querySelectorAll('.znc img')].filter(i=>!i.closest('.link-card')).pop();return a?a.getBoundingClientRect().bottom+scrollY+innerHeight/2:0};const t0=Date.now();while(scrollY+innerHeight<end()&&Date.now()-t0<30000){scrollBy(0,innerHeight*0.7);await z(500)}})()`);
     await sleep(4000);
     const shifts = await ev('window.__s');
     const imgs = await ev(`[...document.querySelectorAll('.znc img')].filter(i=>!i.closest('.link-card')&&!i.closest('.embed')).map(i=>[i.getAttribute('width'),i.clientWidth,i.clientHeight,i.naturalWidth,i.naturalHeight,i.complete,i.currentSrc.split('/').slice(2,4).join('/')])`);
@@ -49,9 +49,9 @@ const withImg = counts.filter((c) => c.n > 0);
 const hosts = {}; for (const c of withImg) for (const u of c.un) { const h = u.startsWith('/') ? 'notion' : u.split('/')[2]; hosts[h] = (hosts[h] ?? 0) + 1; }
 console.log(`::notice::CLS-COUNT ${label} 記事${slugs.length} 画像あり${withImg.length} 画像${withImg.reduce((a, c) => a + c.n, 0)} 大きさあり${withImg.reduce((a, c) => a + c.sized, 0)} 失敗${counts.filter((c) => c.n < 0).length} 大きさ無しの配信元${JSON.stringify(hosts)} ${withImg.filter((c) => c.un.length).slice(0, 12).map((c) => c.slug + ':' + c.un[0]).join(' ')}`);
 const must = ['lgtmkit-dev-02-cloudflare-stack', 'lgtmkit-dev-03-upload-and-moderation'];
-const pick = [...must, ...withImg.map((c) => c.slug).filter((s) => !must.includes(s)).filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 10)) === 0).slice(0, 10)];
+const pick = [...must, ...withImg.map((c) => c.slug).filter((s) => !must.includes(s)).filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 6)) === 0).slice(0, 6)];
 const lines = []; let bad = [];
-for (const slug of pick) {
+const one = async (slug) => {
   const out = [slug];
   for (const [n, vp] of [['SP', SP], ['PC', PC]]) {
     try { const r = await run(`${base}/blogs/${slug}?m=${label}2`, vp);
@@ -62,7 +62,8 @@ for (const slug of pick) {
       if (must.includes(slug)) out.push(JSON.stringify(r.imgs.map((i) => i.slice(0, 5).join('x'))));
     } catch (e) { out.push(`${n}=ERR ${e.message}`); }
   }
-  console.log(out.join(' | ')); lines.push(out.join(' | '));
-}
+  lines.push(out.join(' | '));
+};
+for (let i = 0; i < pick.length; i += 3) await Promise.all(pick.slice(i, i + 3).map(one));
 console.log(`::notice::CLS ${label}%0A${lines.join('%0A')}%0A比率のずれ ${bad.length} ${bad.join(' ')}`);
 child.kill(); process.exit(0);
