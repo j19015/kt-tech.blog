@@ -30,9 +30,10 @@ jobs:
         run: npx eslint src
         continue-on-error: true
 
-      # Notion の誤った自動リンクの判定（#780）と、バッククォートを含むインラインコード
+      # Notion の誤った自動リンクの判定（#780）と、バッククォートを含むインラインコード、
+      # 本文の画像の width と height（#450）
       - name: Unit test
-        run: node --test scripts/auto-link.test.mjs scripts/inline-code.test.mjs
+        run: node --test scripts/auto-link.test.mjs scripts/inline-code.test.mjs scripts/image-size.test.mjs
 
       # OGP 画像を4枚だけ作ってみる（#778）。R2 には置かない。書き出した一覧はこのビルドにだけ入り、
       # 下のスモークテストで og:image に使われるかを見る。
@@ -45,6 +46,14 @@ jobs:
           node scripts/generate-og-images.mjs --sample "${RUNNER_TEMP}/og"
           herdr-agent-state-in-practice terminal-multiplexer-for-coding-agents
           claude-code-browser-extension-not-connected qdu5xy8cw
+
+      # 本文の画像の大きさを測る（#450）。deploy.yml と同じで、本番に上げた前回の結果を使い、
+      # 前回のあとに編集された記事だけを読む。下のスモークテストで width と height が付くかを見る
+      - name: Measure images in articles
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+        run: node scripts/generate-image-sizes.mjs
 
       - name: Build
         run: npx opennextjs-cloudflare build
@@ -142,6 +151,17 @@ jobs:
                 failed=1
               fi
             done
+          done
+          # 本文の画像に width と height が付いているか（#450）。無いと、画像が出たときに文章がずれる
+          for slug in lgtmkit-dev-02-cloudflare-stack lgtmkit-dev-03-upload-and-moderation; do
+            imgs=$(curl -s "http://localhost:8788/blogs/${slug}" | grep -oE '<img [^>]*src="/api/notion-image/[^>]*>' || true)
+            total=$(printf '%s' "$imgs" | grep -c '<img' || true)
+            sized=$(printf '%s' "$imgs" | grep -cE 'width="[0-9]+" height="[0-9]+"' || true)
+            echo "::notice::IMAGE-SIZE /blogs/${slug} 画像 ${total}枚のうち ${sized}枚に大きさあり"
+            if [ "$total" = "0" ] || [ "$total" != "$sized" ]; then
+              echo "::error::/blogs/${slug} の本文の画像に width と height がありません（#450）。scripts/generate-image-sizes.mjs の出力を見てください"
+              failed=1
+            fi
           done
           # h1 が隠し要素（<div hidden id="S:n">）より前に、そのまま出ているか（#749）。
           # loading.tsx の Suspense があると、データがそろっていても読み込み中の表示が先に流れ、

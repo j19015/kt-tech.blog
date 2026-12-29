@@ -65,6 +65,17 @@ jobs:
         timeout-minutes: 10
         continue-on-error: true
 
+      # 本文の画像の大きさを測り、src/generated/image-sizes.json に書く（#450）。ビルドの前に実行する。
+      # 前回のあとに編集された記事だけを読む。失敗してもデプロイは止めない
+      # （新しい画像に width と height が付かないだけ）
+      - name: Measure images in articles
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+        run: node scripts/generate-image-sizes.mjs
+        timeout-minutes: 10
+        continue-on-error: true
+
       - name: Build for Cloudflare Workers
         run: npx opennextjs-cloudflare build
         env:

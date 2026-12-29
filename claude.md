@@ -35,6 +35,11 @@ kt-tech.blogは、Next.js 16とTypeScriptで構築された技術ブログサイ
   - 見た目は `scripts/og-image-template.mjs`。変えたら `TEMPLATE_VERSION` を上げる（全記事を作り直す）
   - 検索結果用の `thumbnail`、RSS、構造化データ、記事内のリンクカードはアイキャッチのまま
 
+### 本文の画像の大きさ（#450）
+- `scripts/generate-image-sizes.mjs` がビルドの前に本文の画像を測り、`src/generated/image-sizes.json` に書く。`src/lib/imageSize.ts` が `<img>` に width と height を付け、読み込む前から場所を空ける
+- リポジトリにあるのは空の `{}`（中身はコミットしない）。前回の結果は本番の `/image-sizes.json` から読み、編集された記事だけを測り直す
+- 新しい記事の画像に大きさが付くのは、次のデプロイから
+
 ## 重要な制約事項
 
 ### Cloudflare Workers（OpenNext）

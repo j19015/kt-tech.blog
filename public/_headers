@@ -22,3 +22,8 @@
 /static-history.json
   Cache-Control: no-store
   X-Robots-Tag: noindex
+
+# 本文の画像の大きさの一覧（#450）。次のデプロイが本番から読むので、キャッシュさせない
+/image-sizes.json
+  Cache-Control: no-store
+  X-Robots-Tag: noindex
