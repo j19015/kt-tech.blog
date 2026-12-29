@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const SITE = 'https://kt-tech.blog';
 const [dir, ...rest] = readFileSync('tmp-rewrite/request.txt', 'utf8').split('\n').map((s) => s.trim()).filter(Boolean);
+if (dir.startsWith('verify')) { await import('./verify.mjs'); process.exit(0); }
 if (!/^[a-z0-9-]+$/.test(dir)) throw new Error('保存先の名前が不正');
 const out = `tmp-rewrite/${dir}`;
 mkdirSync(out, { recursive: true });
