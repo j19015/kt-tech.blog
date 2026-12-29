@@ -22,7 +22,7 @@
  * 1枚ごとの失敗では止めない。作れなかった記事は一覧に載らず、今までどおりアイキャッチが使われる。
  *
  * 使い方:
- *   deploy.yml がビルドの前に実行する。og-images.yml が1時間ごとに実行し、新しい記事の分を作る
+ *   deploy.yml がビルドの前に実行する
  *   node scripts/generate-og-images.mjs --sample 出力先 [slug ...]
  *     R2 には置かず、指定した記事の画像を手元に書き出す（PR Check が使う。NOTION_API_KEY だけでよい）
  */

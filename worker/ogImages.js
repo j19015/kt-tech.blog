@@ -8,7 +8,8 @@
 //
 // できた画像を出すのは次の回になる。refresh.js が一覧（manifest.json）を見て、古いページを入れ替える。
 //
-// 【費用】ブラウザの利用は、有料プランに月10時間まで含まれる（超えると1時間 $0.09）。1枚は1〜2秒。
+// 【費用】ブラウザの利用は、有料プランに月10時間まで含まれる（超えると1時間 $0.09）。
+// 本番の実測は1枚0.9秒（2026-12-29）。
 // 下の上限で、含まれる分のずっと手前で止める。使った時間を R2 に書けないときも作らない。
 import {
   IMAGE_CACHE_CONTROL,
@@ -103,7 +104,7 @@ async function drawCard(env, card) {
     // 文字の大きさが決まったら、og-image-template.mjs がこの目印を付ける
     waitForSelector: { selector: 'html[data-card=ready]', timeout: READY_TIMEOUT_MS },
   });
-  const usedMs = Number(response.headers.get('X-Browser-Ms-Used')) || undefined;
+  const usedMs = Math.ceil(Number(response.headers.get('X-Browser-Ms-Used'))) || undefined;
   if (!response.ok) throw new Error(`Browser Run ${response.status} ${(await response.text()).slice(0, 200)}`);
   const image = new Uint8Array(await response.arrayBuffer());
   if (image[0] !== 0xff || image[1] !== 0xd8 || image.length < MIN_IMAGE_BYTES) {
