@@ -6,6 +6,7 @@ import type { Blog } from '../../../libs/notion';
 import { TagChip } from '../Chip/Chip';
 import { getArticleBadge } from '@/lib/articleStatus';
 import { thumbnailUrl } from '@/lib/eyecatch';
+import { timeAgo, updatedAgo } from '@/lib/timeAgo';
 import { EyecatchLabel } from './EyecatchLabel';
 
 /**
@@ -15,23 +16,6 @@ import { EyecatchLabel } from './EyecatchLabel';
  * 「連載バッジを足す」「抜粋を出す」といった変更のたびに
  * 二重に直す必要があった（そして片方が取り残されていた）。
  */
-
-const timeAgo = (date: string) => {
-  const diff = Date.now() - new Date(date).getTime();
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  if (days === 0) return '今日';
-  if (days === 1) return '昨日';
-  if (days < 7) return `${days}日前`;
-  if (days < 30) return `${Math.floor(days / 7)}週間前`;
-  if (days < 365) return `${Math.floor(days / 30)}ヶ月前`;
-  return `${Math.floor(days / 365)}年前`;
-};
-
-/** 更新日の表示。「今日に更新」は不自然なので、今日と昨日だけ言い方を変える */
-const updatedAgo = (date: string) => {
-  const ago = timeAgo(date);
-  return ago === '今日' || ago === '昨日' ? `${ago}更新` : `${ago}に更新`;
-};
 
 /** キーワードに一致した箇所を目立たせる */
 export const HighlightText = ({ text, terms }: { text: string; terms?: string[] }) => {
