@@ -188,7 +188,7 @@ export const figures: Record<string, Figure> = {
       <rect x="576" y="172" width="160" height="48" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
       <text x="656" y="201" text-anchor="middle" font-size="12" fill="currentColor">埋め込みブラウザ</text>
 
-      <text x="400" y="246" font-size="11.5" fill="currentColor" opacity=".8">macOS 専用 / SSH 先では使えない</text>
+      <text x="400" y="246" font-size="11.5" fill="currentColor" opacity=".8">macOS のアプリ / SSH 先には cmux ssh で入る</text>
     </svg>`,
   },
 
