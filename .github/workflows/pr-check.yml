@@ -31,9 +31,10 @@ jobs:
         continue-on-error: true
 
       # Notion の誤った自動リンクの判定（#780）と、バッククォートを含むインラインコード、
-      # 本文の画像の width と height（#450）、直した記事のページを消す処理（#777）
+      # 本文の画像の width と height（#450）、直した記事のページを消す処理（#777）、
+      # 一覧の「3日前」の表記（#808）
       - name: Unit test
-        run: node --test scripts/auto-link.test.mjs scripts/inline-code.test.mjs scripts/image-size.test.mjs scripts/refresh.test.mjs scripts/page-store.test.mjs scripts/og-manifest.test.mjs scripts/og-images.test.mjs
+        run: node --test scripts/auto-link.test.mjs scripts/inline-code.test.mjs scripts/image-size.test.mjs scripts/refresh.test.mjs scripts/page-store.test.mjs scripts/og-manifest.test.mjs scripts/og-images.test.mjs scripts/time-ago.test.mjs
 
       # OGP 画像を4枚だけ作ってみる（#778）。R2 には置かない。書き出した一覧はこのビルドにだけ入り、
       # 下のスモークテストで og:image に使われるかを見る。

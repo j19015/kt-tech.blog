@@ -273,6 +273,11 @@ async function fetchOGPData(url: string) {
 
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(1500) });
+    // 429 や 403 のページのタイトル（「Rate limit · GitHub」など）をカードに出さない（#809）
+    if (!response.ok) {
+      response.body?.cancel().catch(() => {});
+      return null;
+    }
     const contentLength = Number(response.headers.get('content-length'));
     if (contentLength > OGP_MAX_CONTENT_LENGTH) {
       response.body?.cancel().catch(() => {});
@@ -437,13 +442,17 @@ const renderArticleHtml = cache(async (body: string): Promise<string> => {
   processedHtml = processedHtml.replace(CARD_LINK_RE, (_fullMatch, href: string) => {
     const meta = hrefToOgpData.get(href);
     let hostname: string;
+    let address: string;
     try {
-      hostname = new URL(href).hostname;
+      const target = new URL(href);
+      hostname = target.hostname;
+      // タイトルが取れなかったときの代わり。ホスト名だけだと、どのページへのリンクか分からない
+      address = `${hostname}${target.pathname.replace(/\/$/, '')}`;
     } catch {
       return _fullMatch;
     }
     // 外部サイトから取ってきた値なので必ずエスケープする
-    const title = escapeHtml(meta?.title || hostname);
+    const title = escapeHtml(meta?.title || address);
     const description = meta?.description
       ? `<div class="link-card-description">${escapeHtml(meta.description)}</div>`
       : '';
