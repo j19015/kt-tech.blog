@@ -1,4 +1,4 @@
-name: tmp verify article commands (#811 #812)
+name: tmp-verify-article-commands
 on:
   push:
     branches: [claude/project-thread-escvtb]
@@ -33,9 +33,11 @@ jobs:
     strategy:
       matrix:
         shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     steps:
       - name: run the two lines from the article
-        shell: ${{ matrix.shell }}
         run: |
           [Environment]::SetEnvironmentVariable("Path", "C:\dummy-a;C:\dummy-b", "User")
           $p = [Environment]::GetEnvironmentVariable("Path", "User")
