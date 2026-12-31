@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        os: [macos-15, macos-14]
     runs-on: ${{ matrix.os }}
     steps:
       - shell: bash
@@ -28,24 +28,3 @@ jobs:
           ls /etc/ssh/sshd_config.d
           put '100.64.0.0/10,127.0.0.1,::1'; check before | grep -E 'fd7a|100.64'
           put '100.64.0.0/10,fd7a:115c:a1e0::/48,127.0.0.1,::1'; check after
-  path:
-    runs-on: windows-latest
-    strategy:
-      matrix:
-        shell: [powershell, pwsh]
-    defaults:
-      run:
-        shell: ${{ matrix.shell }}
-    steps:
-      - name: run the two lines from the article
-        run: |
-          [Environment]::SetEnvironmentVariable("Path", "C:\dummy-a;C:\dummy-b", "User")
-          $p = [Environment]::GetEnvironmentVariable("Path", "User")
-          [Environment]::SetEnvironmentVariable("Path", "$p;$env:LOCALAPPDATA\Programs\gh\bin", "User")
-          $after = [Environment]::GetEnvironmentVariable("Path", "User")
-          Write-Output "::notice title=${{ matrix.shell }} fixed::$after"
-          Remove-Variable p
-          [Environment]::SetEnvironmentVariable("Path", "C:\dummy-a;C:\dummy-b", "User")
-          [Environment]::SetEnvironmentVariable("Path", "$p;$env:LOCALAPPDATA\Programs\gh\bin", "User")
-          $old = [Environment]::GetEnvironmentVariable("Path", "User")
-          Write-Output "::notice title=${{ matrix.shell }} old::$old"
