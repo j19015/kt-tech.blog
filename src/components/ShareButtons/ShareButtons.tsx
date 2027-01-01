@@ -84,40 +84,37 @@ export const ShareButtons = ({ title, url }: ShareButtonsProps) => {
 
   return (
     <div className='my-8 px-6'>
-      <div className='flex flex-col sm:flex-row sm:items-center gap-3'>
-        <span className='text-sm text-slate-500 dark:text-slate-400'>Share</span>
-        <div className='flex items-center gap-2 flex-wrap'>
-          {canShare && (
-            <button
-              onClick={handleNativeShare}
-              className={`${btnBase} text-slate-600 dark:text-slate-300 hover:bg-slate-600 hover:text-white`}
-              aria-label='Share'
-            >
-              <Share2 className='w-4 h-4' />
-            </button>
-          )}
-          <a href={shareLinks.x} target='_blank' rel='noopener noreferrer' onClick={() => trackShare('x')} className={`${btnBase} text-slate-900 dark:text-slate-100 hover:bg-black hover:text-white`} aria-label='Share on X'>
-            <XIcon className='w-4 h-4' />
-          </a>
-          <a href={shareLinks.facebook} target='_blank' rel='noopener noreferrer' onClick={() => trackShare('facebook')} className={`${btnBase} text-[#1877F2] hover:bg-[#1877F2] hover:text-white`} aria-label='Share on Facebook'>
-            <Facebook className='w-4 h-4' />
-          </a>
-          <a href={shareLinks.linkedin} target='_blank' rel='noopener noreferrer' onClick={() => trackShare('linkedin')} className={`${btnBase} text-[#0A66C2] hover:bg-[#0A66C2] hover:text-white`} aria-label='Share on LinkedIn'>
-            <Linkedin className='w-4 h-4' />
-          </a>
-          <a href={shareLinks.bluesky} target='_blank' rel='noopener noreferrer' onClick={() => trackShare('bluesky')} className={`${btnBase} text-[#0085FF] hover:bg-[#0085FF] hover:text-white`} aria-label='Share on Bluesky'>
-            <BlueskyIcon className='w-4 h-4' />
-          </a>
-          <a href={shareLinks.line} target='_blank' rel='noopener noreferrer' onClick={() => trackShare('line')} className={`${btnBase} text-[#00B900] hover:bg-[#00B900] hover:text-white`} aria-label='Share on LINE'>
-            <LineIcon className='w-4 h-4' />
-          </a>
-          <a href={shareLinks.hatena} target='_blank' rel='noopener noreferrer' onClick={() => trackShare('hatena')} className={`${btnBase} text-[#0077A3] dark:text-[#00A4DE] hover:bg-[#0077A3] hover:text-white text-xs font-bold`} aria-label='Bookmark on Hatena'>
-            B!
-          </a>
-          <button onClick={handleCopyLink} className={`${btnBase} text-slate-500 dark:text-slate-400 hover:bg-slate-600 hover:text-white`} aria-label='Copy link'>
-            {copied ? <Check className='w-4 h-4 text-green-500' /> : <Link2 className='w-4 h-4' />}
+      <div className='flex flex-wrap items-center justify-center gap-2'>
+        {canShare && (
+          <button
+            onClick={handleNativeShare}
+            className={`${btnBase} text-slate-600 dark:text-slate-300 hover:bg-slate-600 hover:text-white`}
+            aria-label='この記事を共有'
+          >
+            <Share2 className='w-4 h-4' />
           </button>
-        </div>
+        )}
+        <a href={shareLinks.x} target='_blank' rel='noopener noreferrer' onClick={() => trackShare('x')} className={`${btnBase} text-slate-900 dark:text-slate-100 hover:bg-black hover:text-white`} aria-label='X で共有'>
+          <XIcon className='w-4 h-4' />
+        </a>
+        <a href={shareLinks.facebook} target='_blank' rel='noopener noreferrer' onClick={() => trackShare('facebook')} className={`${btnBase} text-[#1877F2] hover:bg-[#1877F2] hover:text-white`} aria-label='Facebook で共有'>
+          <Facebook className='w-4 h-4' />
+        </a>
+        <a href={shareLinks.linkedin} target='_blank' rel='noopener noreferrer' onClick={() => trackShare('linkedin')} className={`${btnBase} text-[#0A66C2] hover:bg-[#0A66C2] hover:text-white`} aria-label='LinkedIn で共有'>
+          <Linkedin className='w-4 h-4' />
+        </a>
+        <a href={shareLinks.bluesky} target='_blank' rel='noopener noreferrer' onClick={() => trackShare('bluesky')} className={`${btnBase} text-[#0085FF] hover:bg-[#0085FF] hover:text-white`} aria-label='Bluesky で共有'>
+          <BlueskyIcon className='w-4 h-4' />
+        </a>
+        <a href={shareLinks.line} target='_blank' rel='noopener noreferrer' onClick={() => trackShare('line')} className={`${btnBase} text-[#00B900] hover:bg-[#00B900] hover:text-white`} aria-label='LINE で共有'>
+          <LineIcon className='w-4 h-4' />
+        </a>
+        <a href={shareLinks.hatena} target='_blank' rel='noopener noreferrer' onClick={() => trackShare('hatena')} className={`${btnBase} text-[#0077A3] dark:text-[#00A4DE] hover:bg-[#0077A3] hover:text-white text-xs font-bold`} aria-label='はてなブックマークに追加'>
+          B!
+        </a>
+        <button onClick={handleCopyLink} className={`${btnBase} text-slate-500 dark:text-slate-400 hover:bg-slate-600 hover:text-white`} aria-label={copied ? 'リンクをコピーしました' : 'リンクをコピー'}>
+          {copied ? <Check className='w-4 h-4 text-green-500' /> : <Link2 className='w-4 h-4' />}
+        </button>
       </div>
     </div>
   );
