@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Blog } from '../../../libs/notion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { KeyboardNav } from '@/components/KeyboardNav/KeyboardNav';
 
 interface PostNavigationProps {
   currentId: string;
@@ -51,17 +52,9 @@ export const PostNavigation = ({ currentId, allPosts, scopeLabel }: PostNavigati
           </Link>
         ) : null}
       </div>
-      {/* j / k のショートカットはどこにも書かれておらず、誰も気づけなかった。
-          hover のない端末（=キーボードが無いことが多い）では出さない。
-          hover だけだと、ペンやマウスを模す一部のタブレットで出ることがあるので、
-          指より細かいポインタ（pointer: fine）も条件にする。 */}
-      <p className='mt-4 hidden text-center text-[11px] text-slate-500 dark:text-slate-400 [@media(hover:hover)_and_(pointer:fine)]:block'>
-        キーボードの
-        <kbd className='mx-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] dark:bg-slate-800'>j</kbd>
-        で次の記事、
-        <kbd className='mx-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] dark:bg-slate-800'>k</kbd>
-        で前の記事に移動できます
-      </p>
+      {/* j / k のショートカットも、上のカードと同じ前後の記事へ移る。
+          どこにも書かれておらず誰も気づけなかったので、ここで案内する（#400） */}
+      <KeyboardNav prevUrl={prev ? `/blogs/${prev.id}` : undefined} nextUrl={next ? `/blogs/${next.id}` : undefined} />
     </nav>
   );
 };

@@ -73,7 +73,6 @@ import { ReadingTracker } from '@/components/ReadingStats/ReadingTracker';
 import { FloatingShareButton } from '@/components/ShareButtons/FloatingShareButton';
 import { PostNavigation } from '@/components/PostNavigation/PostNavigation';
 import { ImageLightbox } from '@/components/ImageLightbox/ImageLightbox';
-import { KeyboardNav } from '@/components/KeyboardNav/KeyboardNav';
 import { FloatingTocButton } from '@/components/TableOfContents/FloatingTocButton';
 import { InlineTableOfContents } from '@/components/TableOfContents/InlineTableOfContents';
 import { BookmarkButton } from '@/components/Bookmark/BookmarkButton';
@@ -844,14 +843,6 @@ export default async function StaticDetailPage({
                 最終回はどちらも出ない）。ここに専用のカードも置いていたため、
                 同じ記事の同じタイトルが約180px差で2枚続けて並んでいた。 */}
             <PostNavigation currentId={blogId} allPosts={navScope.posts} scopeLabel={navScope.label} />
-            {(() => {
-              // j/k のショートカットも前後記事ナビと同じ範囲を辿らせる。
-              // 別々に index を計算していたため、表示と挙動がずれていた。
-              const idx = navScope.posts.findIndex((p) => p.id === blogId);
-              const prevPost = idx >= 0 && idx < navScope.posts.length - 1 ? navScope.posts[idx + 1] : null;
-              const nextPost = idx > 0 ? navScope.posts[idx - 1] : null;
-              return <KeyboardNav prevUrl={prevPost ? `/blogs/${prevPost.id}` : undefined} nextUrl={nextPost ? `/blogs/${nextPost.id}` : undefined} />;
-            })()}
             {/* 記事末の導線は、範囲が狭い順に「前後 → 連載全体 → 連載外」。
                 連載は読者にとって一番強い文脈なので、関連記事より前に置く。 */}
             {seriesContext && (
