@@ -718,6 +718,10 @@ export default async function StaticDetailPage({
               <LinkCardImageFallback />
               <ReadingTracker articleId={blogId} />
             </div>
+            {/* 読み終えた直後に押せるよう、本文のすぐ下に置く。以前はタグの下の枠の中にあり、
+                見えた約250回で一度も押されていなかった（2026-11-23〜2027-01-01 の GA4）。
+                キーは Blog.id。/blogs/{page-id} から来ても slug の記事と同じ件数を数える */}
+            <ReactionButton slug={blog.id} />
             {blog.changelog && <ArticleChangelog entries={blog.changelog} />}
             {/* 記事末: タグ → シェア/著者/フィードバック → 前後記事 → 連載 → 関連記事。
                 以前はシェアが記事上部と末尾の2箇所にあり、著者カードもリンク先がなかった。 */}
@@ -735,8 +739,6 @@ export default async function StaticDetailPage({
             )}
 
             <div className='mt-8 mx-4 p-6 bg-slate-50 dark:bg-slate-800/50 rounded-lg space-y-6'>
-              {/* キーは Blog.id。/blogs/{page-id} から来ても slug の記事と同じ件数を数える */}
-              <ReactionButton slug={blog.id} />
               <div className='text-center'>
                 <p className='text-sm text-slate-600 dark:text-slate-300 mb-3'>この記事が役に立ったら共有しよう</p>
                 <ShareButtons title={blog.title} url={`${process.env.SITE_URL}/blogs/${blog.id}`} />

@@ -4,12 +4,13 @@ import { ThumbsUp } from 'lucide-react';
 import { event as gaEvent } from '@/../libs/gtag';
 
 /**
- * 記事末の「参考になった」ボタン（Issue #455）。
+ * 本文のすぐ下に置く「参考になった」ボタン（Issue #455）。
  *
  * - 件数は /api/reactions/[slug] から取る。記事の HTML は CDN キャッシュのままにするため
  * - 押したときだけ Turnstile を読み込んで検証する。読むだけの人に外部スクリプトを配らない
  * - 押したことは localStorage に残し、同じブラウザからは2回押せないようにする。
  *   厳密な1人1回はやらない（個人情報や IP を持たない方針）
+ * - 0件のときは数字を出さない。「0」が並ぶと、かえって押しにくく見えるため
  * - サイトキーが無い、または API が 503（D1 未バインド）なら何も出さない
  * - GA4 に reaction_view / reaction_click / reaction_success / reaction_error を送る。
  *   件数だけだと「ボタンまで来ていない」「来たが押さない」「押したが失敗した」の区別が
@@ -97,7 +98,7 @@ export const ReactionButton = ({ slug }: { slug: string }) => {
   // この画面で押して成功したときだけ演出する。開いた時点で押し済みの記事では動かさない
   const [celebrate, setCelebrate] = useState(false);
 
-  // 記事末にあるので、近づくまで件数を取りに行かない。
+  // 本文の下にあるので、近づくまで件数を取りに行かない。
   // 冒頭だけ読んで離れた人の分まで Worker と D1 を叩かないため
   useEffect(() => {
     if (!SITE_KEY) return;
@@ -209,7 +210,7 @@ export const ReactionButton = ({ slug }: { slug: string }) => {
   const pop = done && celebrate;
 
   return (
-    <div ref={rootRef} className='text-center'>
+    <div ref={rootRef} className='mt-8 mx-4 text-center'>
       <button
         type='button'
         onClick={handleClick}
@@ -237,13 +238,16 @@ export const ReactionButton = ({ slug }: { slug: string }) => {
             ))}
         </span>
         参考になった
-        {/* 件数が届く前も幅を取っておき、届いた瞬間にボタンの幅が変わらないようにする */}
-        <span className='min-w-[2ch] overflow-hidden tabular-nums text-slate-500 dark:text-slate-400' aria-label={count === null ? undefined : `${count}件`}>
-          {/* 押せたら新しい件数を下からせり上げる。key を変えてアニメーションをやり直させる */}
-          <span key={pop ? 'after' : 'before'} className={`inline-block ${pop ? 'animate-reaction-count motion-reduce:animate-none' : ''}`}>
-            {count ?? ''}
+        {/* 0件と、件数が届く前は出さない。件数は画面に入る手前（600px）で取りに行くので、
+            数字が付いてボタンの幅が変わるのは、ふつうは見える前に終わる */}
+        {count !== null && count > 0 && (
+          <span className='overflow-hidden tabular-nums text-slate-500 dark:text-slate-400' aria-label={`${count}件`}>
+            {/* 押せたら新しい件数を下からせり上げる。key を変えてアニメーションをやり直させる */}
+            <span key={pop ? 'after' : 'before'} className={`inline-block ${pop ? 'animate-reaction-count motion-reduce:animate-none' : ''}`}>
+              {count}
+            </span>
           </span>
-        </span>
+        )}
       </button>
       <p className='mt-2 min-h-5 text-xs text-slate-500 dark:text-slate-400' aria-live='polite'>
         {done && (
