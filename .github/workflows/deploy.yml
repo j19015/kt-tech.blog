@@ -76,6 +76,15 @@ jobs:
         timeout-minutes: 10
         continue-on-error: true
 
+      # ページの見た目を作るコードの番号を Worker に入れる（#818）。
+      # 番号が変わったデプロイのあとだけ、Worker の定期実行（worker/deployed.js）がページのキャッシュを全拠点から消す。
+      # package-lock.json は入れない。依存パッケージの更新だけで消すと、読者が待つ回数が増える
+      - name: Stamp page revision
+        run: |
+          revision=$(git rev-parse HEAD:src HEAD:libs HEAD:styles HEAD:interface HEAD:next.config.js | sha256sum | cut -c1-12)
+          echo "export const PAGE_REVISION = '${revision}';" > worker/revision.js
+          echo "::notice::PAGE_REVISION ${revision}"
+
       - name: Build for Cloudflare Workers
         run: npx opennextjs-cloudflare build
         env:
@@ -138,6 +147,8 @@ jobs:
       # Workers Caching はデプロイをまたいで前のページを使う（#768）。5分より古いページは、
       # 1回目のアクセスで古いまま返り、裏で描き直される。キャッシュは拠点ごとなので、ここで新しくなるのは
       # GitHub Actions に近いアメリカの拠点（Google のクローラなどが使う）。日本の拠点は読者が開いたときに新しくなる。
+      # R2 の記事ページ（worker/pageStore.js）もここで新しくなる。そろったら、次の定期実行が
+      # 全拠点の古いページを消す（worker/deployed.js、#818）。
       # Notion が 429 などで失敗した記事は 503 + noindex になり、キャッシュには載らない（worker/index.js）。
       # 念のため noindex が付いていたら、少し待って開き直す。
       # なお、ゾーンのパージは Workers Caching に効かない

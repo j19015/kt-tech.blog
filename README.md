@@ -13,7 +13,7 @@ Notion で書いた記事を、Next.js 16 を OpenNext でビルドし、Cloudfl
 
 | 流れ | 内容 |
 |---|---|
-| 配信 | 読者のリクエストはまず Worker の手前のキャッシュ（Workers Caching）に届く。5 分より古いページは、いったんそのまま返し、裏で描き直す（7 日まで。`worker/index.js`）。デプロイしてもキャッシュは空にならない |
+| 配信 | 読者のリクエストはまず Worker の手前のキャッシュ（Workers Caching）に届く。5 分より古いページは、いったんそのまま返し、裏で描き直す（7 日まで。`worker/index.js`）。見た目を作るコードが変わったデプロイのあとだけ、全拠点のページを 1 回消す（`worker/deployed.js`） |
 | 完成したページの置き場 | 記事のページは Cloudflare R2 にも置く。近くの拠点のキャッシュに無いときは、描かずに R2 のページを返し、1 時間より古ければ裏で描き直す（`worker/pageStore.js`）。Notion で直した記事は、15 分ごとの定期実行が R2 とキャッシュの両方を入れ替える（`worker/refresh.js`） |
 | 描画 | R2 にも無いときと、古くなったページを描き直すときだけ、Cloudflare Workers 上の Next.js 16（OpenNext でビルド）が Notion REST API を叩いてページを組み立てる |
 | 執筆 | 記事は Notion のデータベースに書く。`Status` が `Published` のものだけ公開される |
@@ -119,8 +119,8 @@ gh workflow run deploy.yml
 
 1. `opennextjs-cloudflare build` でビルド
 2. `opennextjs-cloudflare deploy` で Cloudflare Workers にデプロイ（実行時に使う秘密の値も GitHub Secrets から Worker の Secret に入れる）
-3. ゾーンのキャッシュ（画像など）を全パージする。Worker の応答のキャッシュ（Workers Caching）はゾーンのパージでは消えず、デプロイ後も前のページを使う
-4. トップ・一覧・公開中の全記事を開き、GitHub Actions に近い拠点のページを描き直す
+3. ゾーンのキャッシュ（画像など）を全パージする。Worker の応答のキャッシュ（Workers Caching）はゾーンのパージでは消えない
+4. トップ・一覧・公開中の全記事を開き、R2 の記事ページと、GitHub Actions に近い拠点のページを描き直す。見た目を作るコードが変わっていれば、そのあとの定期実行が全拠点の古いページを消す（#818）
 5. 検索エンジンにサイトマップを通知
 
 PR では [`pr-check.yml`](.github/workflows/pr-check.yml) が lint とビルドを確認する。
@@ -129,7 +129,7 @@ PR では [`pr-check.yml`](.github/workflows/pr-check.yml) が lint とビルド
 > Notion での編集は、デプロイしなくても反映される。
 > Worker の記事キャッシュ（一覧 5 分、本文 15 分）が切れたあとに誰かがページを開くと、裏で描き直し、その次に開いた人から新しいページになる。
 > 描き直しは拠点ごとに起きる。しばらく開かれていないページは、最初の 1 回だけ前の内容が出る（#768）。
-> デプロイの直後も同じで、最初の 1 回は前のページが出ることがある。数秒待って読み込み直すと新しくなる。
+> デプロイから 5〜25 分は、前のページが出ることがある（`worker/deployed.js` が古いページを消すまで。#818）。
 > 5 分以内に開かれたページは、5 分たってから描き直される。
 > 記事キャッシュのキーにはビルドごとの ID が入るので、デプロイ後の描き直しでは編集後の本文を読む。
 >
