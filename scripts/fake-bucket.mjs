@@ -22,12 +22,22 @@ export function fakeBucket(initial = {}) {
     head: async (key) => objects.get(key) ?? null,
     get: async (key) => {
       const object = objects.get(key);
-      return object ? { ...object, body: new Response(object.body).body } : null;
+      return object ? { ...object, body: new Response(object.body).body, text: async () => object.body } : null;
     },
-    put: async (key, body, { customMetadata, onlyIf }) => {
+    put: async (key, body, { customMetadata, onlyIf } = {}) => {
       if (onlyIf && objects.get(key)?.etag !== onlyIf.etagMatches) return null;
       write(key, body, customMetadata);
       return objects.get(key);
+    },
+    // 本番と同じく、続きがあるときは cursor を返す
+    list: async ({ prefix, cursor = '0', limit = 2 }) => {
+      const keys = [...objects.keys()].filter((key) => key.startsWith(prefix));
+      const end = Number(cursor) + limit;
+      return {
+        objects: keys.slice(Number(cursor), end).map((key) => ({ key, ...objects.get(key) })),
+        truncated: end < keys.length,
+        cursor: String(end),
+      };
     },
     delete: async (key) => void objects.delete(key),
   };

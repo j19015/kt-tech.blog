@@ -66,6 +66,7 @@ kt-tech.blogは、Next.js 16とTypeScriptで構築された技術ブログサイ
 - Workers Caching: 5分より古いページはそのまま返し、裏で描き直す（7日まで）。期限は `worker/index.js` が `Cloudflare-CDN-Cache-Control` で付ける。`next.config.js` の `s-maxage` は「共有キャッシュに載せてよい」の印
   - `Cache-Control` の `s-maxage` のままだと stale を返さず、描画が終わるまで読者を待たせる（EXPIRED、#686）
   - `cross_version_cache` でデプロイ後もキャッシュを使い続ける。本番の見た目を確かめるときは、毎回違うクエリ（`?check=1` など）を付けると新しいビルドのページが出る（#768）
+  - 見た目を作るコード（`src`・`libs`・`styles`・`interface`・`next.config.js`）が変わったデプロイのあとは、定期実行（`worker/deployed.js`）がページのキャッシュを全拠点から1回消す（#818）。R2 の全記事が新しいコードで描かれてから消すので、デプロイから5〜25分かかる。結果は Workers Logs の `[deploy]` の行。依存パッケージや `worker/` だけの変更では消さない
   - ゾーンのパージ（API・ダッシュボード）は Workers Caching に効かない
 - 記事ページは、完成した HTML を R2（`kt-tech-blog-pages`）にも置く（#787、`worker/pageStore.js`）。近くの拠点のキャッシュに無いときは、描かずに R2 のページを返す
   - 1時間より古いページと、前のデプロイのページは、返したあとで描き直す。関連記事や新着の欄は、その分だけ遅れて入れ替わる

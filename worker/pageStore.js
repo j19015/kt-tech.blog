@@ -11,6 +11,12 @@
 //
 // Notion で直した記事は、refresh.js が15分ごとに描き直して R2 とキャッシュの両方を入れ替える。
 
+import { PAGE_REVISION } from './revision.js';
+
+/** ページの応答に付ける Cache-Tag。deployed.js がこのタグで、ページのキャッシュだけを消す（#818） */
+export const PAGE_TAG = 'page';
+/** R2 での記事ページの置き場所 */
+export const PAGE_PREFIX = 'blogs/';
 /** これより古いページは、返したあとで描き直す。関連記事や新着の欄が、ほかの記事の公開に追いつくまでの時間になる */
 export const REBUILD_AFTER_MS = 60 * 60 * 1000;
 /**
@@ -42,7 +48,7 @@ export function articleSlug(request) {
   return slug && !NOTION_ID.test(slug) ? slug : undefined;
 }
 
-export const pageKey = (slug) => `blogs/${slug}`;
+export const pageKey = (slug) => PAGE_PREFIX + slug;
 
 /** デプロイごとに変わる ID。違えば、前のビルドのページとみなして描き直す */
 const versionOf = (env) => env.CF_VERSION_METADATA?.id ?? 'local';
@@ -111,7 +117,7 @@ export async function savePage(env, slug, response, now = Date.now()) {
   if (current && current.edited > edited) return undefined;
   const saved = await env.PAGES.put(pageKey(slug), html, {
     httpMetadata: { contentType: 'text/html; charset=utf-8' },
-    customMetadata: { edited, renderedAt: String(now), version: versionOf(env), headers },
+    customMetadata: { edited, renderedAt: String(now), version: versionOf(env), revision: PAGE_REVISION, headers },
     // 確かめてから書くまでの間に入れ替わっていたら、上書きしない
     ...(current ? { onlyIf: { etagMatches: current.etag } } : {}),
   });
